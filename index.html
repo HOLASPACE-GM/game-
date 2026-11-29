@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CHIẾN TRƯỜNG ẢO - 20 TROLL MỚI EDITION</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none; background-color: #050505; font-family: 'Chakra Petch', sans-serif; color: #f1f5f9; }
+        .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+        #game-canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: crosshair; }
+        .glass-card { background: rgba(10, 15, 30, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(56, 189, 248, 0.2); }
+        .mod-drawer { background: rgba(5, 8, 20, 0.96); backdrop-filter: blur(16px); border-left: 1px solid rgba(56, 189, 248, 0.3); box-shadow: -12px 0 40px rgba(0, 0, 0, 0.8); transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+        .mod-drawer.closed { transform: translateX(100%); }
+        .mod-drawer.open { transform: translateX(0); }
+        .mod-scroll::-webkit-scrollbar { width: 4px; }
+        .mod-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.5); border-radius: 999px; }
+        .tab-btn.active { background: rgba(14, 165, 233, 0.2); border-color: #38bdf8; color: #7dd3fc; }
+        .switch-input { appearance: none; -webkit-appearance: none; width: 38px; height: 20px; border-radius: 999px; background: #334155; position: relative; cursor: pointer; flex-shrink: 0; transition: background-color 0.2s ease; }
+        .switch-input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: #e2e8f0; transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .switch-input:checked { background: #0ea5e9; box-shadow: 0 0 8px rgba(14, 165, 233, 0.6); }
+        .switch-input:checked::after { transform: translateX(18px); background: #ffffff; }
+        input[type="range"] { -webkit-appearance: none; height: 4px; border-radius: 999px; background: #1e293b; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #38bdf8; cursor: pointer; }
+        select { user-select: auto; }
+        #damage-flash { box-shadow: inset 0 0 100px rgba(239, 68, 68, 0.9); transition: opacity 0.1s ease-out; pointer-events: none; }
+        #nuke-flash { background: #fff7e6; transition: opacity 0.5s ease-out; pointer-events: none; }
+        #scope-overlay { background: radial-gradient(circle, transparent 20%, rgba(2, 6, 23, 0.96) 22%); pointer-events: none; }
+        .esp-tag { position: fixed; transform: translate(-50%, -50%); pointer-events: none; border: 1px solid rgba(244, 63, 94, 0.8); border-radius: 4px; box-shadow: 0 0 8px rgba(244, 63, 94, 0.4); background: rgba(0,0,0,0.2); }
+        .esp-header { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; line-height: 14px; padding: 1px 6px; border-radius: 3px; background: rgba(15, 23, 42, 0.9); color: #fecdd3; border: 1px solid rgba(244, 63, 94, 0.5); }
+        .esp-hp-bar { position: absolute; left: -6px; top: 0; bottom: 0; width: 4px; background: rgba(15, 23, 42, 0.9); border-radius: 2px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
+        .esp-hp-fill { background: linear-gradient(to top, #ef4444, #22c55e); width: 100%; position: absolute; bottom: 0; }
+        .esp-tracer { position: fixed; height: 1px; background: linear-gradient(90deg, rgba(244,63,94,0) 0%, rgba(244,63,94,0.8) 100%); transform-origin: 0 50%; pointer-events: none; }
+        #joy-base { touch-action: none; background: radial-gradient(circle, rgba(56, 189, 248, 0.1) 0%, rgba(15, 23, 42, 0.6) 100%); border: 2px solid rgba(56, 189, 248, 0.4); }
+        #joy-stick { touch-action: none; background: radial-gradient(circle at 30% 30%, #38bdf8, #0284c7); box-shadow: 0 0 15px rgba(56, 189, 248, 0.6); left: 50%; top: 50%; transform: translate(-50%, -50%); }
+        .round-btn { touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform 0.1s; }
+        .round-btn:active { transform: scale(0.9); }
+        .troll-btn { transition: transform 0.1s, filter 0.15s; }
+        .troll-btn:hover { filter: brightness(1.3); }
+        .troll-btn:active { transform: scale(0.96); }
+    </style>
+</head>
+<body>
+    <canvas id="game-canvas"></canvas>
+    <div id="esp-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+    <div id="damage-flash" class="fixed inset-0 z-10 opacity-0"></div>
+    <div id="nuke-flash" class="fixed inset-0 z-10 opacity-0"></div>
+
+    <div id="scope-overlay" class="fixed inset-0 z-10 hidden items-center justify-center">
+        <div class="w-full h-[1px] bg-sky-400/50 absolute"></div>
+        <div class="h-full w-[1px] bg-sky-400/50 absolute"></div>
+        <div class="w-40 h-40 rounded-full border border-sky-400/60 flex items-center justify-center">
+            <div class="w-1 h-1 rounded-full bg-rose-500"></div>
+        </div>
+    </div>
+
+    <div id="crosshair-wrap" class="fixed inset-0 pointer-events-none z-20 hidden items-center justify-center">
+        <div class="w-1 h-1 rounded-full bg-emerald-400"></div>
+        <div id="ch-n" class="w-[2px] h-3 bg-emerald-400/90 absolute -translate-y-3 transition-transform duration-75"></div>
+        <div id="ch-s" class="w-[2px] h-3 bg-emerald-400/90 absolute translate-y-3 transition-transform duration-75"></div>
+        <div id="ch-w" class="h-[2px] w-3 bg-emerald-400/90 absolute -translate-x-3 transition-transform duration-75"></div>
+        <div id="ch-e" class="h-[2px] w-3 bg-emerald-400/90 absolute translate-x-3 transition-transform duration-75"></div>
+        <div id="hit-marker" class="w-5 h-5 rotate-45 border-2 border-rose-500 opacity-0 scale-75 transition-all duration-100 absolute"></div>
+    </div>
+
+    <div id="hud-layer" class="fixed inset-0 pointer-events-none z-20 hidden">
+        <div class="fixed top-3 left-3 flex flex-col gap-1.5 max-w-[260px]">
+            <div class="flex items-start gap-2">
+                <div class="glass-card rounded-2xl px-3 py-2.5 flex flex-col gap-1.5 shadow-lg min-w-[170px]">
+                    <div class="flex items-center justify-between gap-3 text-xs font-mono-num">
+                        <span class="text-rose-400 font-bold"><i class="fa-solid fa-heart mr-1"></i>HP <span id="hud-hp">100</span></span>
+                        <span class="text-sky-400 font-bold"><i class="fa-solid fa-shield mr-1"></i>GIÁP <span id="hud-armor">100</span></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-[11px] font-mono-num text-slate-300">
+                        <span>WAVE <strong id="hud-wave" class="text-amber-400">1</strong></span>
+                        <span>BOT <strong id="hud-bots" class="text-rose-400">0</strong></span>
+                        <span>KILL <strong id="hud-kills" class="text-emerald-400">0</strong></span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] font-mono-num border-t border-slate-700/60 pt-1.5">
+                        <span id="hud-weapon" class="text-sky-300 font-bold tracking-wide">AK-47</span>
+                        <span id="hud-ammo" class="text-white font-bold">30 / 30</span>
+                    </div>
+                </div>
+                <canvas id="radar-canvas" width="80" height="80" class="glass-card rounded-2xl shadow-lg shrink-0"></canvas>
+            </div>
+            <div id="kill-feed" class="flex flex-col items-start gap-1 text-[11px] font-mono-num"></div>
+        </div>
+
+        <div class="fixed top-3 right-3 flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <button id="btn-hud-weapon" type="button" class="round-btn glass-card px-3 py-2.5 rounded-xl text-xs font-bold text-sky-300 flex items-center gap-1.5 shadow-lg cursor-pointer">
+                <i class="fa-solid fa-gun"></i> <span id="btn-hud-weapon-label">AK-47</span>
+            </button>
+            <button id="btn-hud-mod" type="button" class="round-btn px-3 py-2.5 rounded-xl bg-sky-500/20 border border-sky-400/70 text-sky-200 text-xs font-extrabold flex items-center gap-1.5 shadow-lg cursor-pointer">
+                <i class="fa-solid fa-sliders"></i> <span>MOD MENU</span>
+            </button>
+            <button id="btn-hud-pause" type="button" class="round-btn glass-card px-2.5 py-2.5 rounded-xl text-xs font-bold text-slate-200 shadow-lg cursor-pointer">
+                <i class="fa-solid fa-pause"></i>
+            </button>
+        </div>
+
+        <div class="fixed inset-0 pointer-events-none z-20">
+            <div id="joy-zone" class="fixed bottom-6 left-6 w-28 h-28 sm:w-32 sm:h-32 pointer-events-auto">
+                <div id="joy-base" class="w-full h-full rounded-full relative">
+                    <div id="joy-stick" class="w-10 h-10 sm:w-12 sm:h-12 rounded-full absolute"></div>
+                </div>
+            </div>
+            <div class="fixed bottom-6 right-6 flex items-end gap-3 pointer-events-auto">
+                <div class="flex flex-col gap-2">
+                    <button id="t-btn-reload" class="round-btn w-12 h-12 rounded-full glass-card border-amber-400/60 text-amber-300 flex flex-col items-center justify-center shadow-lg"><i class="fa-solid fa-rotate-right text-sm"></i><span class="text-[8px] font-bold mt-0.5">NẠP</span></button>
+                    <button id="t-btn-jump" class="round-btn w-12 h-12 rounded-full glass-card border-emerald-400/60 text-emerald-300 flex flex-col items-center justify-center shadow-lg"><i class="fa-solid fa-arrow-up text-sm"></i><span class="text-[8px] font-bold mt-0.5">NHẢY</span></button>
+                </div>
+                <div class="flex flex-col items-center gap-3">
+                    <button id="t-btn-aim" class="round-btn w-12 h-12 rounded-full glass-card border-sky-400/60 text-sky-300 flex flex-col items-center justify-center shadow-lg"><i class="fa-solid fa-magnifying-glass text-sm"></i><span class="text-[8px] font-bold mt-0.5">NGẮM</span></button>
+                    <button id="t-btn-fire" class="round-btn w-20 h-20 rounded-full bg-gradient-to-br from-rose-500 to-red-600 border-2 border-rose-200/70 text-white flex flex-col items-center justify-center shadow-[0_0_30px_rgba(244,63,94,0.6)]"><i class="fa-solid fa-crosshairs text-2xl"></i><span class="text-[10px] font-extrabold tracking-wider mt-0.5">BẮN</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="start-screen" class="fixed inset-0 z-30 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+        <div class="max-w-md w-full glass-card rounded-3xl p-6 text-center shadow-2xl border-sky-500/30">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-300 text-xs font-bold mb-3">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> 20 TROLL MỚI EDITION
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white mb-2 tracking-tight">CHIẾN TRƯỜNG ẢO</h1>
+            <p class="text-xs sm:text-sm text-slate-400 mb-4 leading-relaxed">20 trò troll mới chia 4 nhóm: Vật lý, Thị giác, AI Brain, Vũ khí. Flex cho cả server xem!</p>
+            <div class="text-left text-xs text-slate-400 bg-slate-900/80 border border-slate-700/70 rounded-2xl p-3 mb-5 space-y-1.5 font-mono-num">
+                <div><span class="text-sky-400 font-bold">PC:</span> WASD, Shift chạy, Space nhảy, Chuột trái bắn, Chuột phải/Q ngắm, R nạp, 1/2/3/4 súng, M mở Mod.</div>
+                <div><span class="text-emerald-400 font-bold">Mobile:</span> Joystick trái, vuốt phải xoay, nút tròn góc phải.</div>
+            </div>
+            <button id="btn-enter-game" class="round-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-400 text-slate-950 font-extrabold text-base tracking-wide shadow-lg shadow-sky-500/30 cursor-pointer">VÀO TRẬN NGAY</button>
+        </div>
+    </div>
+
+    <div id="pause-screen" class="fixed inset-0 z-30 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+        <div class="max-w-sm w-full glass-card rounded-3xl p-6 text-center shadow-2xl">
+            <h2 id="pause-title" class="text-xl font-extrabold text-white mb-1">TẠM DỪNG</h2>
+            <p id="pause-desc" class="text-xs text-slate-400 mb-4">Chọn thao tác tiếp theo:</p>
+            <div class="flex justify-center gap-4 text-xs font-mono-num bg-slate-900/80 border border-slate-700/70 rounded-2xl p-3 mb-5">
+                <div>WAVE <strong id="pause-wave" class="text-amber-400">1</strong></div>
+                <div>HẠ GỤC <strong id="pause-kills" class="text-emerald-400">0</strong></div>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button id="btn-continue-game" class="round-btn w-full py-3 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-sm cursor-pointer">TIẾP TỤC / CHƠI LẠI</button>
+                <button id="btn-open-mod-from-pause" class="round-btn w-full py-2.5 rounded-xl bg-slate-800 border border-sky-400/50 text-sky-300 font-bold text-xs cursor-pointer">MỞ MOD MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mod-backdrop" class="fixed inset-0 z-30 bg-black/40 hidden"></div>
+
+    <aside id="mod-drawer" class="mod-drawer closed fixed top-0 right-0 h-full w-full max-w-sm z-40 flex flex-col p-4">
+        <div class="flex items-center justify-between border-b border-slate-700/80 pb-3 mb-3">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-sliders text-sky-400"></i>
+                <h2 class="text-sm sm:text-base font-extrabold tracking-wide text-white">MOD MENU</h2>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button id="btn-mod-combo" class="px-2 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[11px] font-bold cursor-pointer">Combo</button>
+                <button id="btn-mod-off-all" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-200 text-[11px] font-bold cursor-pointer">Tắt Hết</button>
+                <button id="btn-close-mod" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+        </div>
+
+        <div class="relative mb-3">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="mod-search" type="text" placeholder="Tìm chức năng..." class="w-full bg-slate-900/90 border border-slate-700 focus:border-sky-400 rounded-xl pl-8 pr-3 py-2 text-xs text-white outline-none">
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 mb-3 text-[10px] font-bold">
+            <button type="button" data-mod-tab="combat" class="tab-btn active py-1.5 px-1 rounded-lg border border-transparent truncate cursor-pointer">Chiến đấu</button>
+            <button type="button" data-mod-tab="move" class="tab-btn py-1.5 px-1 rounded-lg border border-transparent truncate cursor-pointer">Di chuyển</button>
+            <button type="button" data-mod-tab="visual" class="tab-btn py-1.5 px-1 rounded-lg border border-transparent truncate cursor-pointer">Hiển thị</button>
+            <button type="button" data-mod-tab="ai" class="tab-btn py-1.5 px-1 rounded-lg border border-transparent truncate cursor-pointer">AI & Map</button>
+            <button type="button" data-mod-tab="vip" class="tab-btn py-1.5 px-1 rounded-lg border border-transparent truncate cursor-pointer">👑 VIP</button>
+            <button type="button" data-mod-tab="troll" class="tab-btn py-1.5 px-1 rounded-lg border border-transparent truncate cursor-pointer">🤡 Troll</button>
+            <button type="button" data-mod-tab="physics" class="tab-btn py-1.5 px-1 rounded-lg border border-transparent truncate cursor-pointer">🌀 Physics</button>
+            <button type="button" data-mod-tab="vscale" class="tab-btn py-1.5 px-1 rounded-lg border border-transparent truncate cursor-pointer">👁️ Visual</button>
+            <button type="button" data-mod-tab="brain" class="tab-btn py-1.5 px-1 rounded-lg border border-transparent truncate cursor-pointer">🧠 Brain</button>
+            <button type="button" data-mod-tab="weapon" class="tab-btn py-1.5 px-1 rounded-lg border border-transparent truncate cursor-pointer">🔫 Weapon</button>
+        </div>
+
+        <div id="mod-content" class="flex-1 overflow-y-auto mod-scroll space-y-2 pr-1">
+            <!-- COMBAT -->
+            <div data-tab-panel="combat" class="space-y-2">
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="aimbot">
+                    <div><div class="text-xs font-bold text-white">1. Aimbot</div><div class="text-[11px] text-slate-400">Tự ngắm Bot gần nhất</div></div>
+                    <input type="checkbox" data-flag="aimbot" class="switch-input mod-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-rose-950/40 border border-rose-500/50 cursor-pointer" data-search="magic bullet silent aim">
+                    <div><div class="text-xs font-bold text-rose-300">2. 🔥 Magic Bullet</div><div class="text-[11px] text-slate-400">Bắn đâu cũng trúng</div></div>
+                    <input type="checkbox" data-flag="silentAim" class="switch-input mod-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-purple-950/40 border border-purple-500/50 cursor-pointer" data-search="auto kill">
+                    <div><div class="text-xs font-bold text-purple-300">3. 💀 Auto Kill</div><div class="text-[11px] text-slate-400">Mỗi frame eliminate bot gần nhất</div></div>
+                    <input type="checkbox" data-flag="autoKill" class="switch-input mod-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="triggerbot">
+                    <div><div class="text-xs font-bold text-white">4. Triggerbot</div><div class="text-[11px] text-slate-400">Tự bóp cò khi tâm trúng</div></div>
+                    <input type="checkbox" data-flag="triggerbot" class="switch-input mod-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="no recoil">
+                    <div><div class="text-xs font-bold text-white">5. Không giật</div><div class="text-[11px] text-slate-400">Tâm đứng yên 100%</div></div>
+                    <input type="checkbox" data-flag="noRecoilSpread" class="switch-input mod-flag">
+                </label>
+                <div class="mod-entry p-2.5 rounded-xl bg-slate-900/70 border border-slate-800" data-search="rapid fire">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-white">6. Rapid Fire</span><span id="val-rapid-fire" class="text-xs font-mono-num text-sky-300 font-bold">1x</span></div>
+                    <input id="range-rapid-fire" type="range" min="1" max="8" step="1" value="1" class="w-full">
+                </div>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="one hit kill">
+                    <div><div class="text-xs font-bold text-white">7. One-Hit Kill</div><div class="text-[11px] text-slate-400">1 viên = 1 mạng</div></div>
+                    <input type="checkbox" data-flag="oneShotKill" class="switch-input mod-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="infinite ammo">
+                    <div><div class="text-xs font-bold text-white">8. Vô hạn đạn</div><div class="text-[11px] text-slate-400">Không bao giờ hết</div></div>
+                    <input type="checkbox" data-flag="infiniteAmmo" class="switch-input mod-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="explosive">
+                    <div><div class="text-xs font-bold text-white">9. Đạn nổ</div><div class="text-[11px] text-slate-400">Sát thương diện rộng</div></div>
+                    <input type="checkbox" data-flag="explosiveBullets" class="switch-input mod-flag">
+                </label>
+                <div class="mod-entry p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/50" data-search="damage multiplier">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-cyan-300">10. ⚔️ Damage Mult</span><span id="val-damage-mult" class="text-xs font-mono-num text-cyan-300 font-bold">1x</span></div>
+                    <input id="range-damage-mult" type="range" min="1" max="10" step="0.5" value="1" class="w-full">
+                </div>
+            </div>
+
+            <!-- MOVE -->
+            <div data-tab-panel="move" class="hidden space-y-2">
+                <div class="mod-entry p-2.5 rounded-xl bg-slate-900/70 border border-slate-800" data-search="speed">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-white">11. Tốc độ chạy</span><span id="val-speed-hack" class="text-xs font-mono-num text-sky-300 font-bold">1.0x</span></div>
+                    <input id="range-speed-hack" type="range" min="1" max="4" step="0.25" value="1" class="w-full">
+                </div>
+                <div class="mod-entry p-2.5 rounded-xl bg-slate-900/70 border border-slate-800" data-search="jump">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-white">12. Nhảy cao</span><span id="val-super-jump" class="text-xs font-mono-num text-sky-300 font-bold">1.0x</span></div>
+                    <input id="range-super-jump" type="range" min="1" max="3.5" step="0.25" value="1" class="w-full">
+                </div>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="fly noclip">
+                    <div><div class="text-xs font-bold text-white">13. Bay / No-Clip</div><div class="text-[11px] text-slate-400">Chỉ Player, Bot không ké</div></div>
+                    <input type="checkbox" data-flag="flyNoclip" class="switch-input mod-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="god mode">
+                    <div><div class="text-xs font-bold text-white">14. Bất tử</div><div class="text-[11px] text-slate-400">Sống qua Nuke</div></div>
+                    <input type="checkbox" data-flag="godMode" class="switch-input mod-flag">
+                </label>
+                <div class="mod-entry p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/50" data-search="max hp">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-emerald-300">15. ❤️ HP Max</span><span id="val-max-hp" class="text-xs font-mono-num text-emerald-300 font-bold">100</span></div>
+                    <input id="range-max-hp" type="range" min="100" max="1000" step="50" value="100" class="w-full">
+                </div>
+                <div class="mod-entry p-2.5 rounded-xl bg-sky-950/40 border border-sky-500/50" data-search="max armor">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-sky-300">16. 🛡️ Armor Max</span><span id="val-max-armor" class="text-xs font-mono-num text-sky-300 font-bold">100</span></div>
+                    <input id="range-max-armor" type="range" min="100" max="1000" step="50" value="100" class="w-full">
+                </div>
+            </div>
+
+            <!-- VISUAL -->
+            <div data-tab-panel="visual" class="hidden space-y-2">
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="esp">
+                    <div><div class="text-xs font-bold text-white">17. ESP Box</div><div class="text-[11px] text-slate-400">Khung + máu + khoảng cách</div></div>
+                    <input type="checkbox" data-flag="espInfo" class="switch-input mod-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="tracer">
+                    <div><div class="text-xs font-bold text-white">18. Tracer đạn</div><div class="text-[11px] text-slate-400">Đường nối tâm → Bot</div></div>
+                    <input type="checkbox" data-flag="tracerLines" class="switch-input mod-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="full bright">
+                    <div><div class="text-xs font-bold text-white">19. Sáng toàn map</div><div class="text-[11px] text-slate-400">Xóa sương mù</div></div>
+                    <input type="checkbox" data-flag="fullBrightNoFog" class="switch-input mod-flag">
+                </label>
+                <div class="mod-entry p-2.5 rounded-xl bg-slate-900/70 border border-slate-800" data-search="fov">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-white">20. FOV</span><span id="val-fov" class="text-xs font-mono-num text-sky-300 font-bold">75°</span></div>
+                    <input id="range-fov" type="range" min="60" max="115" step="1" value="75" class="w-full">
+                </div>
+                <div class="mod-entry p-2.5 rounded-xl bg-purple-950/40 border border-purple-500/50" data-search="sky theme">
+                    <div class="text-xs font-bold text-purple-300 mb-1.5">21. 🌌 Sky Theme</div>
+                    <select id="sky-theme" class="w-full bg-slate-900 border border-purple-500/50 rounded-lg px-2 py-2 text-xs text-white outline-none cursor-pointer">
+                        <option value="neon">🌃 Neon Đêm</option>
+                        <option value="sunset">🌇 Hoàng Hôn</option>
+                        <option value="space">🌌 Vũ Trụ</option>
+                        <option value="blood">🌑 Trăng Máu</option>
+                        <option value="candy">🍬 Kẹo Ngọt</option>
+                        <option value="matrix">💚 Ma Trận</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- AI & MAP -->
+            <div data-tab-panel="ai" class="hidden space-y-2">
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="invisible">
+                    <div><div class="text-xs font-bold text-white">22. Tàng hình</div><div class="text-[11px] text-slate-400">Bot không thấy bạn</div></div>
+                    <input type="checkbox" data-flag="invisibleToAi" class="switch-input mod-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="freeze">
+                    <div><div class="text-xs font-bold text-white">23. Đóng băng AI</div><div class="text-[11px] text-slate-400">Dừng di chuyển & bắn</div></div>
+                    <input type="checkbox" data-flag="freezeBots" class="switch-input mod-flag">
+                </label>
+                <div class="mod-entry p-2.5 rounded-xl bg-slate-900/70 border border-slate-800" data-search="bot count">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-white">24. Số Bot</span><span id="val-bot-count" class="text-xs font-mono-num text-sky-300 font-bold">6</span></div>
+                    <input id="range-bot-count" type="range" min="1" max="15" step="1" value="6" class="w-full">
+                </div>
+                <button id="btn-heal-full" class="mod-entry w-full p-2.5 rounded-xl bg-sky-500/15 border border-sky-400/50 text-left flex items-center justify-between cursor-pointer" data-search="heal">
+                    <div><div class="text-xs font-bold text-sky-300">25. Hồi full máu</div><div class="text-[11px] text-slate-400">100 HP + 100 Giáp</div></div>
+                    <i class="fa-solid fa-heart-pulse text-sky-300"></i>
+                </button>
+                <button id="btn-clear-bots" class="mod-entry w-full p-2.5 rounded-xl bg-rose-500/15 border border-rose-400/50 text-left flex items-center justify-between cursor-pointer" data-search="clear">
+                    <div><div class="text-xs font-bold text-rose-300">26. Xóa sạch Bot</div><div class="text-[11px] text-slate-400">Dọn map</div></div>
+                    <i class="fa-solid fa-trash text-rose-300"></i>
+                </button>
+            </div>
+
+            <!-- VIP -->
+            <div data-tab-panel="vip" class="hidden space-y-2">
+                <div class="text-[11px] text-amber-300/90 font-bold px-1 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-center">👑 BUFF BOT</div>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/50 cursor-pointer" data-search="bot god">
+                    <div><div class="text-xs font-bold text-amber-300">27. 🛡️ Bot Bất Tử</div><div class="text-[11px] text-slate-400">Miễn nhiễm dame</div></div>
+                    <input type="checkbox" data-botflag="god" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="bot ghost">
+                    <div><div class="text-xs font-bold text-white">28. 👻 Bot Xuyên Tường</div><div class="text-[11px] text-slate-400">Đi xuyên vật cản</div></div>
+                    <input type="checkbox" data-botflag="ghost" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="bot one shot">
+                    <div><div class="text-xs font-bold text-white">29. 💀 Bot One-Shot</div><div class="text-[11px] text-slate-400">Bắn phát chết</div></div>
+                    <input type="checkbox" data-botflag="oneShot" class="switch-input bot-flag">
+                </label>
+                <div class="mod-entry p-2.5 rounded-xl bg-slate-900/70 border border-slate-800" data-search="bot speed">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-white">30. ⚡ Tốc Độ Bot</span><span id="val-bot-speed" class="text-xs font-mono-num text-sky-300 font-bold">1.0x</span></div>
+                    <input id="range-bot-speed" type="range" min="0.5" max="3" step="0.25" value="1" class="w-full">
+                </div>
+                <div class="mod-entry p-2.5 rounded-xl bg-slate-900/70 border border-slate-800" data-search="bot size">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-white">31. 🦖 Kích Cỡ Bot</span><span id="val-bot-size" class="text-xs font-mono-num text-sky-300 font-bold">1.0x</span></div>
+                    <input id="range-bot-size" type="range" min="0.5" max="3" step="0.25" value="1" class="w-full">
+                </div>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="disco">
+                    <div><div class="text-xs font-bold text-white">32. 🕺 Bot Disco</div><div class="text-[11px] text-slate-400">Nhảy tưng tưng</div></div>
+                    <input type="checkbox" data-botflag="disco" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="spin">
+                    <div><div class="text-xs font-bold text-white">33. 🌀 Bot Xoay</div><div class="text-[11px] text-slate-400">Xoay tít</div></div>
+                    <input type="checkbox" data-botflag="spin" class="switch-input bot-flag">
+                </label>
+                <div class="mod-entry p-2.5 rounded-xl bg-orange-950/40 border border-orange-500/50" data-search="ai reaction">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-orange-300">34. 🎯 AI Reaction</span><span id="val-ai-reaction" class="text-xs font-mono-num text-orange-300 font-bold">0.5s</span></div>
+                    <input id="range-ai-reaction" type="range" min="0.1" max="1.5" step="0.05" value="0.5" class="w-full">
+                </div>
+                <div class="mod-entry p-2.5 rounded-xl bg-red-950/40 border border-red-500/50" data-search="ai level">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-red-300">35. 🔥 AI Level</span><span id="val-ai-level" class="text-xs font-mono-num text-red-300 font-bold">1</span></div>
+                    <input id="range-ai-level" type="range" min="1" max="10" step="1" value="1" class="w-full">
+                </div>
+                <div class="mod-entry p-2.5 rounded-xl bg-slate-900/70 border border-slate-800" data-search="kill streak">
+                    <div class="flex items-center justify-between mb-1"><span class="text-xs font-bold text-white">36. 📈 Kill Streak</span><span id="val-ai-killstreak" class="text-xs font-mono-num text-sky-300 font-bold">5</span></div>
+                    <input id="range-ai-killstreak" type="range" min="1" max="20" step="1" value="5" class="w-full">
+                </div>
+            </div>
+
+            <!-- TROLL (giữ nguyên) -->
+            <div data-tab-panel="troll" class="hidden space-y-2">
+                <div class="text-[11px] text-rose-300/90 font-bold px-1 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-center">🤡 TROLL CƠ BẢN</div>
+                <button id="btn-troll-launch" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-sky-600/40 to-purple-600/40 border border-sky-400/60 text-left cursor-pointer" data-search="launch">
+                    <div class="text-sm font-extrabold text-sky-200">🚀 CẢ SERVER BAY LÊN!</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Tiếp đất = ngủ</div>
+                </button>
+                <button id="btn-troll-nuke" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-amber-600/40 to-red-600/40 border border-amber-400/60 text-left cursor-pointer" data-search="nuke">
+                    <div class="text-sm font-extrabold text-amber-200">☢️ NUKE</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Đếm 3s → nổ</div>
+                </button>
+                <button id="btn-troll-quake" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-emerald-600/40 to-teal-600/40 border border-emerald-400/60 text-left cursor-pointer" data-search="quake">
+                    <div class="text-sm font-extrabold text-emerald-200">🌪️ Động Đất</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Rung 4s</div>
+                </button>
+                <button id="btn-troll-fireworks" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-pink-600/40 to-fuchsia-600/40 border border-pink-400/60 text-left cursor-pointer" data-search="fireworks">
+                    <div class="text-sm font-extrabold text-pink-200">🎆 Pháo Hoa</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">6 màu</div>
+                </button>
+                <button id="btn-troll-deathmatch" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-violet-600/40 to-indigo-600/40 border border-violet-400/60 text-left cursor-pointer" data-search="deathmatch">
+                    <div class="text-sm font-extrabold text-violet-200">⚔️ Bot Deathmatch</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Tự bắn nhau</div>
+                </button>
+                <button id="btn-troll-slowmo" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-blue-600/40 to-cyan-600/40 border border-blue-400/60 text-left cursor-pointer" data-search="slowmo">
+                    <div class="text-sm font-extrabold text-blue-200">🐌 Slow Motion 5s</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Matrix mode</div>
+                </button>
+                <button id="btn-troll-freeze" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-cyan-600/40 to-teal-600/40 border border-cyan-400/60 text-left cursor-pointer" data-search="time freeze">
+                    <div class="text-sm font-extrabold text-cyan-200">⏸️ Time Freeze 3s</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Đóng băng thời gian</div>
+                </button>
+                <button id="btn-troll-chicken" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-yellow-600/40 to-orange-600/40 border border-yellow-400/60 text-left cursor-pointer" data-search="chicken">
+                    <div class="text-sm font-extrabold text-yellow-200">🐔 Bot Biến Gà</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Teo nhỏ + chạy nhanh</div>
+                </button>
+                <button id="btn-troll-teleport" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-fuchsia-600/40 to-pink-600/40 border border-fuchsia-400/60 text-left cursor-pointer" data-search="teleport">
+                    <div class="text-sm font-extrabold text-fuchsia-200">🌀 Bot Teleport</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Dịch chuyển 2s/lần</div>
+                </button>
+                <button id="btn-troll-laser" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-red-600/40 to-rose-600/40 border border-red-400/60 text-left cursor-pointer" data-search="laser">
+                    <div class="text-sm font-extrabold text-red-200">🔴 Bot Laser</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Tia đỏ sci-fi</div>
+                </button>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="rainbow">
+                    <div><div class="text-xs font-bold text-white">🌈 Bot 7 Màu</div><div class="text-[11px] text-slate-400">Đổi màu cầu vồng</div></div>
+                    <input type="checkbox" data-botflag="rainbow" class="switch-input bot-flag">
+                </label>
+            </div>
+
+            <!-- PHYSICS TROLL (MỚI) -->
+            <div data-tab-panel="physics" class="hidden space-y-2">
+                <div class="text-[11px] text-cyan-300/90 font-bold px-1 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-center">🌀 VẬT LÝ & DI CHUYỂN</div>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-500/50 cursor-pointer" data-search="low gravity">
+                    <div><div class="text-xs font-bold text-cyan-300">1. 🌙 Low Gravity</div><div class="text-[11px] text-slate-400">Trọng lực bot = 10% → bắn sượt là bay</div></div>
+                    <input type="checkbox" data-botflag="lowGravity" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="slippery floor">
+                    <div><div class="text-xs font-bold text-white">2. 🧈 Slippery Floor</div><div class="text-[11px] text-slate-400">Tắt ma sát → bot trượt dài không phanh</div></div>
+                    <input type="checkbox" data-botflag="slippery" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="moonwalk">
+                    <div><div class="text-xs font-bold text-white">3. 🕺 Moonwalk</div><div class="text-[11px] text-slate-400">Bot quay lưng chạy lùi</div></div>
+                    <input type="checkbox" data-botflag="moonwalk" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="spinbot">
+                    <div><div class="text-xs font-bold text-white">4. 🌀 Spinbot</div><div class="text-[11px] text-slate-400">Xoay 360° liên tục tốc độ bàn thờ</div></div>
+                    <input type="checkbox" data-botflag="spinbot" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="ragdoll launch">
+                    <div><div class="text-xs font-bold text-white">5. 🚀 Ragdoll Launch</div><div class="text-[11px] text-slate-400">Xác bot văng lên trời khi chết</div></div>
+                    <input type="checkbox" data-botflag="ragdoll" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="freeze tag">
+                    <div><div class="text-xs font-bold text-white">6. ❄️ Freeze Tag</div><div class="text-[11px] text-slate-400">Đóng băng tại chỗ, đầu vẫn xoay theo bạn</div></div>
+                    <input type="checkbox" data-botflag="freezeTag" class="switch-input bot-flag">
+                </label>
+            </div>
+
+            <!-- VISUAL SCALE TROLL (MỚI) -->
+            <div data-tab-panel="vscale" class="hidden space-y-2">
+                <div class="text-[11px] text-fuchsia-300/90 font-bold px-1 py-1.5 rounded-lg bg-fuchsia-500/10 border border-fuchsia-500/30 text-center">👁️ THỊ GIÁC & KÍCH THƯỚC</div>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-fuchsia-950/40 border border-fuchsia-500/50 cursor-pointer" data-search="big head">
+                    <div><div class="text-xs font-bold text-fuchsia-300">7. 🎈 Big Head Mode</div><div class="text-[11px] text-slate-400">Đầu to x4 → dễ headshot</div></div>
+                    <input type="checkbox" data-botflag="bigHead" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="tiny bots">
+                    <div><div class="text-xs font-bold text-white">8. 🐜 Tiny Bots</div><div class="text-[11px] text-slate-400">Scale 0.2x + chạy nhanh như kiến</div></div>
+                    <input type="checkbox" data-botflag="tiny" class="switch-input bot-flag">
+                </label>
+                <button id="btn-troll-titan" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-amber-600/40 to-orange-600/40 border border-amber-400/60 text-left cursor-pointer" data-search="titan boss">
+                    <div class="text-sm font-extrabold text-amber-200">9. 🦖 Titan Mode</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">1 bot ngẫu nhiên x5, máu trâu, đi chậm</div>
+                </button>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="paper mario">
+                    <div><div class="text-xs font-bold text-white">10. 📄 Paper Mario</div><div class="text-[11px] text-slate-400">Ép dẹp scale.z = 0.05</div></div>
+                    <input type="checkbox" data-botflag="paper" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="invisible bots">
+                    <div><div class="text-xs font-bold text-white">11. 👻 Invisible Bots</div><div class="text-[11px] text-slate-400">Ẩn thân, chỉ hiện súng + mắt</div></div>
+                    <input type="checkbox" data-botflag="invisible" class="switch-input bot-flag">
+                </label>
+            </div>
+
+            <!-- BRAIN TROLL (MỚI) -->
+            <div data-tab-panel="brain" class="hidden space-y-2">
+                <div class="text-[11px] text-emerald-300/90 font-bold px-1 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-center">🧠 HÀNH VI AI</div>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/50 cursor-pointer" data-search="pacifist">
+                    <div><div class="text-xs font-bold text-emerald-300">12. 🕊️ Pacifist Mode</div><div class="text-[11px] text-slate-400">Bot không bắn, chỉ nhảy nhót</div></div>
+                    <input type="checkbox" data-botflag="pacifist" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="stormtrooper">
+                    <div><div class="text-xs font-bold text-white">13. 🎯 Stormtrooper Aim</div><div class="text-[11px] text-slate-400">Lệch ±45° → bắn mù</div></div>
+                    <input type="checkbox" data-botflag="stormtrooper" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="confused friendly fire">
+                    <div><div class="text-xs font-bold text-white">14. 🤝 Confused / Friendly Fire</div><div class="text-[11px] text-slate-400">Bắn đồng đội gần nhất</div></div>
+                    <input type="checkbox" data-botflag="confused" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="copycat">
+                    <div><div class="text-xs font-bold text-white">15. 🦜 Copycat</div><div class="text-[11px] text-slate-400">Bot bắt chước bạn nhảy/ngồi</div></div>
+                    <input type="checkbox" data-botflag="copycat" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="fear coward">
+                    <div><div class="text-xs font-bold text-white">16. 😨 Fear / Coward</div><div class="text-[11px] text-slate-400">Bị nhìn là bỏ chạy</div></div>
+                    <input type="checkbox" data-botflag="fear" class="switch-input bot-flag">
+                </label>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer" data-search="follow leader">
+                    <div><div class="text-xs font-bold text-white">17. 🏮 Follow the Leader</div><div class="text-[11px] text-slate-400">Xếp hàng đi vòng map</div></div>
+                    <input type="checkbox" data-botflag="followLeader" class="switch-input bot-flag">
+                </label>
+            </div>
+
+            <!-- WEAPON TROLL (MỚI) -->
+            <div data-tab-panel="weapon" class="hidden space-y-2">
+                <div class="text-[11px] text-amber-300/90 font-bold px-1 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-center">🔫 VŨ KHÍ & TƯƠNG TÁC</div>
+                <label class="mod-entry flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/50 cursor-pointer" data-search="banana gun">
+                    <div><div class="text-xs font-bold text-amber-300">18. 🍌 Banana Gun</div><div class="text-[11px] text-slate-400">Đạn chuối 0 dame, tiếng "bíp"</div></div>
+                    <input type="checkbox" data-botflag="bananaGun" class="switch-input bot-flag">
+                </label>
+                <button id="btn-troll-magnet" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-purple-600/40 to-indigo-600/40 border border-purple-400/60 text-left cursor-pointer" data-search="magnet black hole">
+                    <div class="text-sm font-extrabold text-purple-200">19. 🧲 Magnet / Black Hole</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Hút toàn bộ bot về trước mặt bạn</div>
+                </button>
+                <button id="btn-troll-zombie" class="mod-entry troll-btn w-full p-3 rounded-xl bg-gradient-to-r from-green-600/40 to-lime-600/40 border border-green-400/60 text-left cursor-pointer" data-search="zombie horde">
+                    <div class="text-sm font-extrabold text-green-200">20. 🧟 Zombie Horde</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Bot đi chậm, tay vươn về phía bạn, không bắn</div>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+    <script>
+    (function() {
+        'use strict';
+
+        const SoundFX = {
+            ctx: null,
+            ensure() {
+                if (this.ctx) return this.ctx;
+                try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch (_) {}
+                return this.ctx;
+            },
+            play(f1, f2, dur, type, vol) {
+                const ctx = this.ensure();
+                if (!ctx) return;
+                if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+                try {
+                    const t = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type || 'triangle';
+                    osc.frequency.setValueAtTime(f1, t);
+                    if (f2) osc.frequency.exponentialRampToValueAtTime(Math.max(25, f2), t + dur);
+                    gain.gain.setValueAtTime(vol || 0.07, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(t); osc.stop(t + dur + 0.02);
+                } catch (_) {}
+            },
+            shot(wep) {
+                if (wep === 'railgun') this.play(800, 200, 0.2, 'sawtooth', 0.1);
+                else if (wep === 'awp') this.play(190, 45, 0.16, 'sawtooth', 0.08);
+                else if (wep === 'mp5') this.play(340, 80, 0.06, 'triangle', 0.06);
+                else this.play(250, 62, 0.08, 'square', 0.06);
+            },
+            hit(hs) { this.play(hs ? 1250 : 760, hs ? 1650 : 450, 0.055, 'sine', 0.07); },
+            kill() { this.play(480, 960, 0.11, 'triangle', 0.08); },
+            boom() { this.play(120, 30, 0.28, 'sawtooth', 0.11); },
+            beep() { this.play(880, 1760, 0.08, 'sine', 0.05); }
+        };
+
+        const MOD_FLAGS = {
+            aimbot: false, silentAim: false, autoKill: false, triggerbot: false, noRecoilSpread: false,
+            oneShotKill: false, infiniteAmmo: false, autoReload: false, explosiveBullets: false,
+            flyNoclip: false, noFallDamage: false, zeroGravity: false, godMode: false,
+            espInfo: false, tracerLines: false, fullBrightNoFog: false, autoShoot: false,
+            invisibleToAi: false, freezeBots: false
+        };
+        const MOD_SLIDERS = { rapidFire: 1, speedHack: 1.0, superJump: 1.0, fov: 75, botCount: 6, damageMult: 1, maxHp: 100, maxArmor: 100 };
+
+        // 👑 BOT VIP + 20 TROLL FLAGS
+        const BOT_MODS = {
+            god: false, ghost: false, oneShot: false, disco: false, spin: false, rainbow: false,
+            // Physics
+            lowGravity: false, slippery: false, moonwalk: false, spinbot: false, ragdoll: false, freezeTag: false,
+            // Visual
+            bigHead: false, tiny: false, paper: false, invisible: false,
+            // Brain
+            pacifist: false, stormtrooper: false, confused: false, copycat: false, fear: false, followLeader: false,
+            // Weapon
+            bananaGun: false, zombie: false
+        };
+        const BOT_SLIDERS = { speed: 1.0, size: 1.0, reactionTime: 0.5, level: 1, killStreak: 5 };
+
+        const THEMES = {
+            neon:   { bg: 0x0b101a, hemiSky: 0xe0f2fe, hemiGnd: 0x1e293b, sun: 0xfffbeb, rim: 0x38bdf8, floor: 0xffffff, sky2a: '#0f172a', sky2b: '#1e293b', fl2a: '#182234', fl2b: '#0d131f' },
+            sunset: { bg: 0x3a1f33, hemiSky: 0xffd9a0, hemiGnd: 0x3a2030, sun: 0xffb26b, rim: 0xff6b9d, floor: 0xffc9a0, sky2a: '#4a2545', sky2b: '#c25a3f', fl2a: '#3a2233', fl2b: '#1c1020' },
+            space:  { bg: 0x050510, hemiSky: 0x6d6dff, hemiGnd: 0x0a0a18, sun: 0xaaaaff, rim: 0x8b5cf6, floor: 0xb0b0ff, sky2a: '#05050f', sky2b: '#1a1035', fl2a: '#101024', fl2b: '#05050c' },
+            blood:  { bg: 0x1a0505, hemiSky: 0xff8888, hemiGnd: 0x1a0808, sun: 0xff4444, rim: 0xff2266, floor: 0xff9090, sky2a: '#1a0505', sky2b: '#4a1010', fl2a: '#2a0c0c', fl2b: '#120404' },
+            candy:  { bg: 0x3a2050, hemiSky: 0xffe0f5, hemiGnd: 0x30204a, sun: 0xffc0e8, rim: 0xff7bd5, floor: 0xffd0f0, sky2a: '#3a2050', sky2b: '#a04a90', fl2a: '#302040', fl2b: '#180f28' },
+            matrix: { bg: 0x001a08, hemiSky: 0xaaffcc, hemiGnd: 0x00220e, sun: 0x66ff99, rim: 0x00ff66, floor: 0x90ffb0, sky2a: '#001a08', sky2b: '#0a3a1a', fl2a: '#062a12', fl2b: '#02120a' }
+        };
+        let currentTheme = 'neon';
+
+        const WEAPONS = {
+            ak47: { key: 'ak47', name: 'AK-47', mag: 30, rps: 8.5, dmg: 34, zoomFov: 48 },
+            awp:  { key: 'awp',  name: 'AWP',   mag: 10, rps: 1.6, dmg: 115, zoomFov: 22 },
+            mp5:  { key: 'mp5',  name: 'MP5',   mag: 40, rps: 13.0, dmg: 22, zoomFov: 52 },
+            railgun: { key: 'railgun', name: 'RAILGUN', mag: 5, rps: 3.3, dmg: 500, zoomFov: 35 }
+        };
+        const ammo = { ak47: 30, awp: 10, mp5: 40, railgun: 5 };
+        const gameState = {
+            playing: false, paused: false, gameOver: false, modOpen: false, use3D: false,
+            hp: 100, armor: 100, kills: 0, wave: 1, waveElims: 0, weapon: 'ak47',
+            aiming: false, firing: false, reloading: false, reloadLeft: 0, fireCd: 0,
+            gunKick: 0, lastTick: performance.now(), quake: 0, nuking: false, nukeToken: 0,
+            slowMo: 0, timeFreeze: 0, aiKills: 0, aiLevel: 1, deathmatch: false, chickenMode: false, teleportMode: false, laserMode: false,
+            magnetActive: 0, titanBotId: -1, zombieMode: false
+        };
+
+        const ARENA_SIZE = 42;
+        const COVERS = [
+            { x: -11, z: -11, w: 6, h: 3.6, d: 6, kind: 'slate' },
+            { x: 11,  z: -11, w: 6, h: 3.6, d: 6, kind: 'wood' },
+            { x: -11, z: 11,  w: 6, h: 3.6, d: 6, kind: 'wood' },
+            { x: 11,  z: 11,  w: 6, h: 3.6, d: 6, kind: 'slate' },
+            { x: 0,   z: -21, w: 8.5, h: 4.2, d: 3.5, kind: 'slate' },
+            { x: 0,   z: 21,  w: 8.5, h: 4.2, d: 3.5, kind: 'wood' }
+        ];
+
+        function worldSolid(x, z, r) {
+            const lim = ARENA_SIZE - r;
+            if (Math.abs(x) > lim || Math.abs(z) > lim) return true;
+            for (let i = 0; i < COVERS.length; i++) {
+                const c = COVERS[i];
+                if (Math.abs(x - c.x) < c.w * 0.5 + r && Math.abs(z - c.z) < c.d * 0.5 + r) return true;
+            }
+            return false;
+        }
+        function hitSolid2D(x, z, r = 0.65) {
+            if (MOD_FLAGS.flyNoclip) return false;
+            return worldSolid(x, z, r);
+        }
+        function botBlocked(x, z, r = 0.55) {
+            if (BOT_MODS.ghost) return false;
+            return worldSolid(x, z, r);
+        }
+        function lineBlocked2D(x1, z1, x2, z2) {
+            for (let s = 1; s < 14; s++) {
+                const t = s / 14;
+                const px = x1 + (x2 - x1) * t, pz = z1 + (z2 - z1) * t;
+                for (let i = 0; i < COVERS.length; i++) {
+                    const c = COVERS[i];
+                    if (Math.abs(px - c.x) < c.w * 0.5 && Math.abs(pz - c.z) < c.d * 0.5) return true;
+                }
+            }
+            return false;
+        }
+
+        let canvas = document.getElementById('game-canvas');
+        let ctx2d = null;
+        const radarCanvas = document.getElementById('radar-canvas');
+        const radarCtx = radarCanvas ? radarCanvas.getContext('2d') : null;
+        const IS_COARSE = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+        function webglOK() {
+            try {
+                const c = document.createElement('canvas');
+                return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl')));
+            } catch (_) { return false; }
+        }
+        function ensure2D() {
+            if (ctx2d) return ctx2d;
+            ctx2d = canvas.getContext('2d');
+            if (!ctx2d) {
+                const fresh = document.createElement('canvas');
+                fresh.id = 'game-canvas';
+                canvas.parentNode.replaceChild(fresh, canvas);
+                canvas = fresh;
+                canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+                attachCanvasInput(canvas);
+                ctx2d = canvas.getContext('2d');
+            }
+            return ctx2d;
+        }
+
+        let scene = null, camera = null, renderer = null;
+        let hemiLight = null, sunLight = null, rimLight = null, floorMat = null;
+        let gunGroup = null, muzzleLight = null, tracerBucket = null;
+        const tracers3D = [], tracers2D = [];
+
+        const MAX_PARTICLES = 400;
+        const particlePool = [];
+        let particleGeo = null, particlePoints = null, particlePosAttr = null, particleColAttr = null;
+
+        const player = { x: 0, y: 1.75, z: 25, vy: 0, yaw: 0, pitch: 0, grounded: true, vx: 0, vz: 0, moveMag: 0, launched: false, jumping: false };
+        const bots = [];
+        let nextBotId = 1;
+        const BOT_TITLES = ['Alpha', 'Bravo', 'Delta', 'Echo', 'Foxtrot', 'Kilo', 'Viper', 'Shadow'];
+
+        function hexRGB(hex) { return { r: ((hex >> 16) & 255) / 255, g: ((hex >> 8) & 255) / 255, b: (hex & 255) / 255 }; }
+        function burstParticles(x, y, z, count, hex = 0xfb7185) {
+            const col = hexRGB(hex);
+            for (let i = 0; i < count; i++) {
+                if (particlePool.length >= MAX_PARTICLES) particlePool.shift();
+                particlePool.push({
+                    x, y, z,
+                    vx: (Math.random() - 0.5) * 7, vy: 2 + Math.random() * 5, vz: (Math.random() - 0.5) * 7,
+                    life: 0.5 + Math.random() * 0.6, maxLife: 1.1, r: col.r, g: col.g, b: col.b
+                });
+            }
+        }
+
+        function createFloorGridTexture() {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+            const g = c.getContext('2d');
+            g.fillStyle = '#0f131f'; g.fillRect(0, 0, 512, 512);
+            g.strokeStyle = 'rgba(56, 189, 248, 0.15)'; g.lineWidth = 2; g.strokeRect(1, 1, 510, 510);
+            g.strokeStyle = 'rgba(56, 189, 248, 0.05)'; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.moveTo(0, 256); g.lineTo(512, 256); g.stroke();
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(22, 22);
+            return tex;
+        }
+
+        function applySkyTheme(key) {
+            currentTheme = THEMES[key] ? key : 'neon';
+            const t = THEMES[currentTheme];
+            if (gameState.use3D && scene) {
+                scene.background.setHex(t.bg);
+                if (scene.fog) scene.fog.color.setHex(t.bg);
+                if (hemiLight) { hemiLight.color.setHex(t.hemiSky); hemiLight.groundColor.setHex(t.hemiGnd); }
+                if (sunLight) sunLight.color.setHex(t.sun);
+                if (rimLight) rimLight.color.setHex(t.rim);
+                if (floorMat) floorMat.color.setHex(t.floor);
+            }
+        }
+
+        function init3D() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            if (typeof window.THREE === 'undefined' || !webglOK()) { gameState.use3D = false; return; }
+            try {
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x0b101a);
+                scene.fog = new THREE.FogExp2(0x0b101a, 0.012);
+
+                camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 240);
+                camera.rotation.order = 'YXZ';
+
+                renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.1;
+
+                hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.8);
+                scene.add(hemiLight);
+                sunLight = new THREE.DirectionalLight(0xfffbeb, 1.2);
+                sunLight.position.set(24, 40, 20);
+                sunLight.castShadow = true;
+                const shadowRes = IS_COARSE ? 1024 : 2048;
+                sunLight.shadow.mapSize.set(shadowRes, shadowRes);
+                sunLight.shadow.camera.near = 4; sunLight.shadow.camera.far = 110;
+                const dCam = 45;
+                sunLight.shadow.camera.left = -dCam; sunLight.shadow.camera.right = dCam;
+                sunLight.shadow.camera.top = dCam; sunLight.shadow.camera.bottom = -dCam;
+                scene.add(sunLight);
+                rimLight = new THREE.DirectionalLight(0x38bdf8, 0.6);
+                rimLight.position.set(-20, 10, -20);
+                scene.add(rimLight);
+
+                floorMat = new THREE.MeshStandardMaterial({ map: createFloorGridTexture(), roughness: 0.4, metalness: 0.6 });
+                const floor = new THREE.Mesh(new THREE.PlaneGeometry(ARENA_SIZE * 2, ARENA_SIZE * 2), floorMat);
+                floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+                const centerRing = new THREE.Mesh(
+                    new THREE.RingGeometry(4.2, 4.6, 36),
+                    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.3 })
+                );
+                centerRing.rotation.x = -Math.PI / 2; centerRing.position.y = 0.02; scene.add(centerRing);
+
+                const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
+                const wallSpan = ARENA_SIZE * 2, wallH = 8.0;
+                [
+                    { x: 0, z: -ARENA_SIZE, w: wallSpan, d: 1.5 }, { x: 0, z: ARENA_SIZE, w: wallSpan, d: 1.5 },
+                    { x: -ARENA_SIZE, z: 0, w: 1.5, d: wallSpan }, { x: ARENA_SIZE, z: 0, w: 1.5, d: wallSpan }
+                ].forEach(w => {
+                    const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, wallH, w.d), wallMat);
+                    m.position.set(w.x, wallH * 0.5, w.z); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+                });
+
+                const slateMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.5 });
+                const woodMat = new THREE.MeshStandardMaterial({ color: 0x78573a, roughness: 0.6, metalness: 0.1 });
+                const edgeMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.3 });
+                COVERS.forEach(c => {
+                    const geo = new THREE.BoxGeometry(c.w, c.h, c.d);
+                    const mesh = new THREE.Mesh(geo, c.kind === 'wood' ? woodMat : slateMat);
+                    mesh.position.set(c.x, c.h * 0.5, c.z); mesh.castShadow = true; mesh.receiveShadow = true;
+                    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
+                    scene.add(mesh);
+                });
+
+                gunGroup = new THREE.Group();
+                const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.45), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.2 }));
+                const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.3), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.1 }));
+                barrel.position.set(0, 0.02, -0.35);
+                const magMesh = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.15, 0.08), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 }));
+                magMesh.position.set(0, -0.1, -0.05); magMesh.rotation.x = 0.2;
+                muzzleLight = new THREE.PointLight(0xffaa00, 0, 5);
+                muzzleLight.position.set(0, 0.02, -0.55);
+                gunGroup.add(receiver, barrel, magMesh, muzzleLight);
+                gunGroup.position.set(0.28, -0.24, -0.45);
+                camera.add(gunGroup);
+                scene.add(camera);
+
+                tracerBucket = new THREE.Group();
+                scene.add(tracerBucket);
+
+                particleGeo = new THREE.BufferGeometry();
+                particlePosAttr = new THREE.BufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3);
+                particleColAttr = new THREE.BufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3);
+                particleGeo.setAttribute('position', particlePosAttr);
+                particleGeo.setAttribute('color', particleColAttr);
+                particleGeo.setDrawRange(0, 0);
+                particlePoints = new THREE.Points(particleGeo, new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false }));
+                particlePoints.frustumCulled = false;
+                scene.add(particlePoints);
+
+                gameState.use3D = true;
+            } catch (err) {
+                console.warn('[FPS] 3D init lỗi, chuyển 2D:', err);
+                gameState.use3D = false;
+            }
+        }
+
+        function createBotMesh() {
+            const grp = new THREE.Group();
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.7 });
+            const highlightMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xf43f5e, emissiveIntensity: 0.5 });
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.1, 0.45), bodyMat);
+            torso.position.y = 1.15; torso.castShadow = true; grp.add(torso);
+            const chest = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.05), highlightMat);
+            chest.position.set(0, 1.2, 0.23); grp.add(chest);
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), bodyMat);
+            head.position.y = 1.95; head.castShadow = true; grp.add(head);
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.1, 0.05), new THREE.MeshBasicMaterial({ color: 0x00ffff }));
+            visor.position.set(0, 1.95, 0.23); grp.add(visor);
+            const limbGeo = new THREE.BoxGeometry(0.2, 0.7, 0.2);
+            const leftArm = new THREE.Group(); leftArm.position.set(-0.45, 1.5, 0);
+            const laMesh = new THREE.Mesh(limbGeo, bodyMat); laMesh.position.y = -0.35; leftArm.add(laMesh); grp.add(leftArm);
+            const rightArm = new THREE.Group(); rightArm.position.set(0.45, 1.5, 0);
+            const raMesh = new THREE.Mesh(limbGeo, bodyMat); raMesh.position.y = -0.35; rightArm.add(raMesh); grp.add(rightArm);
+            const botGun = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.4), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+            botGun.position.set(0, -0.35, 0.25); rightArm.add(botGun);
+            const leftLeg = new THREE.Group(); leftLeg.position.set(-0.2, 0.6, 0);
+            const llMesh = new THREE.Mesh(limbGeo, bodyMat); llMesh.position.y = -0.35; leftLeg.add(llMesh); grp.add(leftLeg);
+            const rightLeg = new THREE.Group(); rightLeg.position.set(0.2, 0.6, 0);
+            const rlMesh = new THREE.Mesh(limbGeo, bodyMat); rlMesh.position.y = -0.35; rightLeg.add(rlMesh); grp.add(rightLeg);
+            return { grp, torso, head, leftArm, rightArm, leftLeg, rightLeg, bodyMat, visor };
+        }
+
+        function buildBotVisual(x, z) {
+            if (!gameState.use3D || !scene) return null;
+            const v = createBotMesh();
+            v.grp.position.set(x, 0, z);
+            scene.add(v.grp);
+            return v;
+        }
+
+        function spawnOneBot(nearPlayer = false) {
+            let bx = 0, bz = 0;
+            if (nearPlayer) {
+                const ang = Math.random() * Math.PI * 2, dist = 10 + Math.random() * 10;
+                bx = Math.max(-ARENA_SIZE + 3, Math.min(ARENA_SIZE - 3, player.x + Math.cos(ang) * dist));
+                bz = Math.max(-ARENA_SIZE + 3, Math.min(ARENA_SIZE - 3, player.z + Math.sin(ang) * dist));
+            } else {
+                const ang = (nextBotId * 2.15) % (Math.PI * 2), rad = 12 + ((nextBotId * 6) % 20);
+                bx = Math.max(-ARENA_SIZE + 3, Math.min(ARENA_SIZE - 3, Math.cos(ang) * rad));
+                bz = Math.max(-ARENA_SIZE + 3, Math.min(ARENA_SIZE - 3, Math.sin(ang) * rad));
+            }
+            const id = nextBotId++;
+            const maxHp = 100 + (gameState.wave - 1) * 15;
+            bots.push({
+                id, name: `${BOT_TITLES[(id - 1) % BOT_TITLES.length]} #${id}`,
+                x: bx, z: bz, y: 0, vy: 0, launched: false, scale: 1, isTitan: false,
+                hp: maxHp, maxHp, slowLeft: 0, flashTime: 0,
+                dir: id % 2 === 0 ? 1 : -1, turnTimer: 0.9, shotTimer: 1.0 + (id % 4) * 0.25,
+                patrolX: ((id * 17) % 52) - 26, patrolZ: ((id * 29) % 52) - 26,
+                visual: buildBotVisual(bx, bz), walkCycle: Math.random() * 10, isMoving: false,
+                teleportTimer: 2 + Math.random() * 2,
+                velX: 0, velZ: 0, // cho slippery
+                jumpTimer: 0 // cho copycat/pacifist
+            });
+            syncStatsHUD();
+        }
+
+        function removeOneBot(bot, fx = true) {
+            const idx = bots.indexOf(bot);
+            if (idx !== -1) bots.splice(idx, 1);
+            if (fx) {
+                const launchY = BOT_MODS.ragdoll ? 15 : 1.1;
+                burstParticles(bot.x, bot.y + launchY, bot.z, 10);
+            }
+            if (bot.visual) {
+                if (scene) scene.remove(bot.visual.grp);
+                bot.visual.grp.traverse(o => {
+                    if (o.isMesh) {
+                        if (o.geometry) o.geometry.dispose();
+                        if (o.material && o.material.dispose) o.material.dispose();
+                    }
+                });
+            }
+            if (gameState.titanBotId === bot.id) gameState.titanBotId = -1;
+            syncStatsHUD();
+        }
+        function clearBots() { while (bots.length > 0) removeOneBot(bots[0], false); }
+        function reconcileBotCount() {
+            const target = Math.max(1, Math.min(15, MOD_SLIDERS.botCount));
+            while (bots.length < target) spawnOneBot(false);
+            while (bots.length > target) removeOneBot(bots[bots.length - 1], false);
+        }
+        function resetFX() {
+            particlePool.length = 0;
+            tracers2D.length = 0;
+            for (let i = tracers3D.length - 1; i >= 0; i--) {
+                if (tracerBucket) tracerBucket.remove(tracers3D[i].line);
+                tracers3D[i].line.geometry.dispose();
+                tracers3D[i].line.material.dispose();
+                tracers3D.splice(i, 1);
+            }
+        }
+
+        const heldKeys = {};
+        const joyState = { active: false, id: null, x: 0, y: 0 };
+        const lookState = { active: false, id: null, lx: 0, ly: 0 };
+        let dragLook = false, prevMouseX = 0, prevMouseY = 0;
+
+        function canAct() { return gameState.playing && !gameState.paused && !gameState.gameOver && !gameState.modOpen; }
+        function addLook(dx, dy) {
+            const sens = gameState.aiming ? 0.0012 : 0.0025;
+            player.yaw -= dx * sens; player.pitch -= dy * sens;
+            player.pitch = Math.max(-Math.PI * 0.45, Math.min(Math.PI * 0.45, player.pitch));
+        }
+        function selectWeapon(key) { if (!WEAPONS[key]) return; gameState.weapon = key; gameState.reloading = false; gameState.reloadLeft = 0; syncWeaponHUD(); }
+        function nextWeapon() { const list = ['ak47', 'awp', 'mp5', 'railgun']; selectWeapon(list[(list.indexOf(gameState.weapon) + 1) % list.length]); }
+        function triggerReload() {
+            if (MOD_FLAGS.infiniteAmmo || gameState.reloading) return;
+            if (ammo[gameState.weapon] >= WEAPONS[gameState.weapon].mag) return;
+            gameState.reloading = true; gameState.reloadLeft = 1.0;
+        }
+        function setAim(val) {
+            gameState.aiming = !!val;
+            const scope = document.getElementById('scope-overlay');
+            if (gameState.aiming && gameState.weapon === 'awp') { scope.classList.remove('hidden'); scope.classList.add('flex'); }
+            else { scope.classList.add('hidden'); scope.classList.remove('flex'); }
+        }
+        function triggerJump() {
+            if (!canAct()) return;
+            if (MOD_FLAGS.flyNoclip) { player.y = Math.min(16, player.y + 1.2); return; }
+            if (player.grounded) { player.vy = 9.0 * MOD_SLIDERS.superJump; player.grounded = false; player.jumping = true; }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+            heldKeys[e.code] = true;
+            if (e.code === 'KeyM') { if (gameState.playing && !gameState.gameOver) toggleModDrawer(!gameState.modOpen); return; }
+            if (!canAct()) return;
+            if (e.code === 'Digit1') selectWeapon('ak47');
+            else if (e.code === 'Digit2') selectWeapon('awp');
+            else if (e.code === 'Digit3') selectWeapon('mp5');
+            else if (e.code === 'Digit4') selectWeapon('railgun');
+            else if (e.code === 'KeyR') triggerReload();
+            else if (e.code === 'KeyQ') setAim(!gameState.aiming);
+            else if (e.code === 'KeyF') { gameState.firing = true; fireShot(); }
+            else if (e.code === 'Space') { e.preventDefault(); triggerJump(); }
+        });
+        window.addEventListener('keyup', (e) => { heldKeys[e.code] = false; if (e.code === 'KeyF') gameState.firing = false; });
+
+        function attachCanvasInput(el) {
+            el.addEventListener('mousedown', (e) => {
+                if (!canAct()) return;
+                if (e.button === 0) {
+                    gameState.firing = true; dragLook = true;
+                    prevMouseX = e.clientX; prevMouseY = e.clientY;
+                    try { if (document.pointerLockElement !== el && el.requestPointerLock) el.requestPointerLock(); } catch (_) {}
+                } else if (e.button === 2) setAim(!gameState.aiming);
+            });
+            el.addEventListener('contextmenu', (e) => e.preventDefault());
+            el.addEventListener('touchstart', (e) => {
+                if (!canAct()) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (!lookState.active && t.clientX > window.innerWidth * 0.35) {
+                        lookState.active = true; lookState.id = t.identifier;
+                        lookState.lx = t.clientX; lookState.ly = t.clientY;
+                    }
+                }
+            }, { passive: false });
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            if (!canAct()) return;
+            if (document.pointerLockElement === canvas) addLook(e.movementX || 0, e.movementY || 0);
+            else if (dragLook) { addLook(e.clientX - prevMouseX, e.clientY - prevMouseY); prevMouseX = e.clientX; prevMouseY = e.clientY; }
+        });
+        window.addEventListener('mouseup', (e) => { if (e.button === 0) { gameState.firing = false; dragLook = false; } });
+
+        const joyZone = document.getElementById('joy-zone'), joyStick = document.getElementById('joy-stick');
+        function clearJoy() { joyState.active = false; joyState.id = null; joyState.x = 0; joyState.y = 0; joyStick.style.left = '50%'; joyStick.style.top = '50%'; }
+        function updateJoy(touch) {
+            const rect = joyZone.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5, cy = rect.top + rect.height * 0.5;
+            const maxR = rect.width * 0.36;
+            let dx = touch.clientX - cx, dy = touch.clientY - cy;
+            const len = Math.hypot(dx, dy);
+            if (len > maxR) { dx = (dx / len) * maxR; dy = (dy / len) * maxR; }
+            joyState.x = dx / maxR; joyState.y = dy / maxR;
+            joyStick.style.left = `${50 + (dx / (rect.width * 0.5)) * 50}%`;
+            joyStick.style.top = `${50 + (dy / (rect.height * 0.5)) * 50}%`;
+        }
+        joyZone.addEventListener('touchstart', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if (!canAct() || joyState.active) return;
+            const t = e.changedTouches[0];
+            joyState.active = true; joyState.id = t.identifier; updateJoy(t);
+        }, { passive: false });
+        window.addEventListener('touchmove', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (joyState.active && t.identifier === joyState.id) updateJoy(t);
+                else if (lookState.active && t.identifier === lookState.id && canAct()) {
+                    addLook((t.clientX - lookState.lx) * 1.45, (t.clientY - lookState.ly) * 1.45);
+                    lookState.lx = t.clientX; lookState.ly = t.clientY;
+                }
+            }
+        }, { passive: false });
+        function releaseTouches(e) {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (joyState.active && t.identifier === joyState.id) clearJoy();
+                if (lookState.active && t.identifier === lookState.id) { lookState.active = false; lookState.id = null; }
+            }
+        }
+        window.addEventListener('touchend', releaseTouches);
+        window.addEventListener('touchcancel', releaseTouches);
+
+        const tFire = document.getElementById('t-btn-fire');
+        tFire.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); if (canAct()) gameState.firing = true; }, { passive: false });
+        tFire.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); gameState.firing = false; }, { passive: false });
+        tFire.addEventListener('touchcancel', () => { gameState.firing = false; });
+        document.getElementById('t-btn-aim').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); if (canAct()) setAim(!gameState.aiming); }, { passive: false });
+        document.getElementById('t-btn-jump').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); triggerJump(); }, { passive: false });
+        document.getElementById('t-btn-reload').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); if (canAct()) triggerReload(); }, { passive: false });
+
+        function project2D(px, py, pz) {
+            const dx = px - player.x, dz = pz - player.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 0.3) return null;
+            let rel = Math.atan2(-dx, -dz) - player.yaw;
+            while (rel > Math.PI) rel -= Math.PI * 2;
+            while (rel < -Math.PI) rel += Math.PI * 2;
+            if (Math.abs(rel) > Math.PI * 0.45) return null;
+            const w = canvas.width, h = canvas.height;
+            const fovRad = ((gameState.aiming ? WEAPONS[gameState.weapon].zoomFov : MOD_SLIDERS.fov) * Math.PI) / 180;
+            const focal = (w * 0.5) / Math.tan(fovRad * 0.5);
+            const horizon = h * 0.5 + Math.sin(player.pitch) * (h * 0.35);
+            return { x: w * 0.5 + Math.tan(rel) * focal, y: horizon + (focal * (player.y - py)) / dist, dist, focal, horizon };
+        }
+
+        function addTracer(fromPt, toPt, hex) {
+            if (gameState.use3D && scene && tracerBucket) {
+                const geo = new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(fromPt.x, fromPt.y, fromPt.z),
+                    new THREE.Vector3(toPt.x, toPt.y, toPt.z)
+                ]);
+                const mat = new THREE.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.9 });
+                const line = new THREE.Line(geo, mat);
+                tracerBucket.add(line);
+                tracers3D.push({ line, life: 0.08 });
+            } else {
+                const p = project2D(toPt.x, toPt.y, toPt.z);
+                tracers2D.push({ life: 0.09, tx: p ? p.x : canvas.width * 0.5, ty: p ? p.y : canvas.height * 0.5, hex });
+            }
+        }
+
+        function showHitMarker() {
+            const hm = document.getElementById('hit-marker');
+            hm.style.opacity = '1'; hm.style.transform = 'rotate(45deg) scale(1.15)';
+            setTimeout(() => { hm.style.opacity = '0'; hm.style.transform = 'rotate(45deg) scale(0.75)'; }, 90);
+        }
+        function appendFeed(msg) {
+            const box = document.getElementById('kill-feed');
+            const div = document.createElement('div');
+            div.className = 'px-2.5 py-1 rounded-lg bg-slate-950/85 border border-slate-700/80 text-emerald-300 shadow';
+            div.textContent = msg;
+            box.prepend(div);
+            while (box.children.length > 4) box.removeChild(box.lastChild);
+            setTimeout(() => { if (div.parentNode) div.remove(); }, 2600);
+        }
+
+        function eliminateBot(bot, hs) {
+            if (BOT_MODS.ragdoll) {
+                bot.vy = 25 + Math.random() * 10;
+                bot.launched = true;
+                bot.hp = 0;
+                // Đánh dấu để remove sau khi rơi
+                bot._dead = true;
+                return;
+            }
+            removeOneBot(bot, true);
+            gameState.kills++; gameState.waveElims++;
+            SoundFX.kill();
+            appendFeed(`${hs ? 'Headshot' : 'Hạ gục'} ${bot.name}`);
+            if (gameState.waveElims >= Math.max(4, MOD_SLIDERS.botCount)) {
+                gameState.wave++; gameState.waveElims = 0;
+                appendFeed(`Wave ${gameState.wave} bắt đầu!`);
+            }
+            reconcileBotCount();
+            syncStatsHUD();
+        }
+
+        function damageBot(bot, amount, hs) {
+            bot.flashTime = 0.12;
+            SoundFX.hit(hs); showHitMarker();
+            if (BOT_MODS.god) return;
+            if (MOD_FLAGS.oneShotKill) bot.hp = 0; else bot.hp -= amount;
+            if (bot.hp <= 0) eliminateBot(bot, hs);
+        }
+
+        function blastBots(cx, cz, radius, dmg) {
+            burstParticles(cx, 0.8, cz, 14, 0xff8833);
+            const list = [...bots];
+            for (let i = 0; i < list.length; i++) {
+                const d = Math.hypot(list[i].x - cx, list[i].z - cz);
+                if (d <= radius) damageBot(list[i], dmg * Math.max(0.4, 1 - d / radius), false);
+            }
+        }
+
+        function findSilentAimTarget() {
+            if (!MOD_FLAGS.silentAim || bots.length === 0) return null;
+            let best = null, bd = Infinity;
+            for (let i = 0; i < bots.length; i++) {
+                const b = bots[i];
+                const d = Math.hypot(b.x - player.x, b.z - player.z);
+                if (d < bd) { bd = d; best = b; }
+            }
+            return best;
+        }
+
+        function fireShot(overrideBot = null) {
+            if (gameState.reloading || gameState.fireCd > 0) return;
+            const w = WEAPONS[gameState.weapon];
+            if (!MOD_FLAGS.infiniteAmmo) {
+                if (ammo[gameState.weapon] <= 0) {
+                    if (MOD_FLAGS.autoReload) { ammo[gameState.weapon] = w.mag; syncWeaponHUD(); }
+                    else { triggerReload(); return; }
+                }
+                ammo[gameState.weapon]--;
+                if (ammo[gameState.weapon] === 0) {
+                    if (MOD_FLAGS.autoReload) ammo[gameState.weapon] = w.mag;
+                    else triggerReload();
+                }
+                syncWeaponHUD();
+            }
+            gameState.fireCd = 1 / (w.rps * MOD_SLIDERS.rapidFire);
+            SoundFX.shot(gameState.weapon);
+            if (muzzleLight) {
+                muzzleLight.intensity = 2.5;
+                setTimeout(() => { if (muzzleLight) muzzleLight.intensity = 0; }, 50);
+            }
+            const exactCenter = MOD_FLAGS.noRecoilSpread;
+            gameState.gunKick = exactCenter ? 0 : 0.08;
+
+            const yaw = player.yaw, pitch = player.pitch;
+            const dx = -Math.sin(yaw) * Math.cos(pitch), dy = Math.sin(pitch), dz = -Math.cos(yaw) * Math.cos(pitch);
+            const magicTarget = findSilentAimTarget();
+            let target = overrideBot || magicTarget;
+            let maxRange = 72;
+
+            if (!magicTarget) {
+                for (let step = 0.6; step < maxRange; step += 0.6) {
+                    if (hitSolid2D(player.x + dx * step, player.z + dz * step, 0.05)) { maxRange = step; break; }
+                }
+                if (!target) {
+                    for (let b = 0; b < bots.length; b++) {
+                        const bot = bots[b];
+                        const vx = bot.x - player.x, vz = bot.z - player.z;
+                        const proj = vx * dx + vz * dz;
+                        if (proj > 0 && proj < maxRange) {
+                            const perp = Math.hypot(vx - dx * proj, vz - dz * proj);
+                            if (perp < 0.92) { target = bot; maxRange = proj; break; }
+                        }
+                    }
+                }
+            }
+
+            let endPt;
+            if (target && (magicTarget || overrideBot)) endPt = { x: target.x, y: target.y + 1.2, z: target.z };
+            else endPt = { x: player.x + dx * maxRange, y: Math.max(0.2, player.y - 0.1 + dy * maxRange), z: player.z + dz * maxRange };
+
+            const tracerColor = magicTarget ? 0xff2d78 : (MOD_FLAGS.explosiveBullets ? 0xf97316 : (exactCenter ? 0x38bdf8 : 0xfde047));
+            addTracer({ x: player.x + dx * 0.65, y: player.y - 0.1, z: player.z + dz * 0.65 }, endPt, tracerColor);
+
+            if (MOD_FLAGS.explosiveBullets) { SoundFX.boom(); blastBots(endPt.x, endPt.z, 5.8, w.dmg * 1.4); }
+            else if (target) damageBot(target, magicTarget ? 9999 : w.dmg * MOD_SLIDERS.damageMult, Math.abs(pitch) < 0.08);
+        }
+
+        function hurtPlayer(dmg) {
+            if (MOD_FLAGS.godMode || MOD_FLAGS.invisibleToAi || gameState.gameOver) return;
+            const flash = document.getElementById('damage-flash');
+            flash.style.opacity = '1';
+            setTimeout(() => { flash.style.opacity = '0'; }, 100);
+            if (gameState.armor > 0) {
+                const abs = Math.min(gameState.armor, Math.ceil(dmg * 0.5));
+                gameState.armor -= abs; dmg -= abs;
+            }
+            gameState.hp = Math.max(0, gameState.hp - dmg);
+            syncStatsHUD();
+            if (gameState.hp <= 0) {
+                gameState.playing = false; gameState.gameOver = true; gameState.firing = false;
+                setAim(false);
+                showPauseModal('BẠN ĐÃ BỊ HẠ GỤC', 'Nhấn Chơi lại để bắt đầu lượt mới.');
+            }
+        }
+
+        // ============ TROLL FUNCTIONS ============
+        function trollLaunchAll() {
+            if (!gameState.playing) return;
+            bots.forEach(b => { b.vy = 20 + Math.random() * 8; b.launched = true; });
+            if (!MOD_FLAGS.flyNoclip) { player.vy = 22; player.grounded = false; player.launched = true; }
+            gameState.quake = Math.max(gameState.quake, 0.6);
+            SoundFX.boom();
+            appendFeed('🚀 CẢ SERVER BAY LÊN! Tiếp đất = ngủ');
+        }
+        function trollNuke() {
+            if (!gameState.playing || gameState.nuking) return;
+            gameState.nuking = true;
+            const token = ++gameState.nukeToken;
+            appendFeed('☢️ NUKE: 3...');
+            setTimeout(() => { if (token === gameState.nukeToken) appendFeed('☢️ 2...'); }, 700);
+            setTimeout(() => { if (token === gameState.nukeToken) appendFeed('☢️ 1...'); }, 1400);
+            setTimeout(() => {
+                if (token !== gameState.nukeToken) return;
+                gameState.nuking = false;
+                if (!gameState.playing) return;
+                const f = document.getElementById('nuke-flash');
+                f.style.opacity = '0.95';
+                setTimeout(() => { f.style.opacity = '0'; }, 200);
+                SoundFX.boom(); SoundFX.play(60, 25, 0.5, 'sawtooth', 0.12);
+                burstParticles(player.x, 2, player.z, 40, 0xffaa33);
+                [...bots].forEach(b => { burstParticles(b.x, b.y + 1, b.z, 8, 0xff6633); damageBot(b, 9999, false); });
+                hurtPlayer(9999);
+                gameState.quake = 1.2;
+                appendFeed('☢️ BOOM!');
+            }, 2100);
+        }
+        function trollQuake() {
+            if (!gameState.playing) return;
+            gameState.quake = 4;
+            SoundFX.boom();
+            appendFeed('🌪️ Động đất 7 độ!');
+        }
+        function trollFireworks() {
+            if (!gameState.playing) return;
+            const palette = [0xff5577, 0x55ff99, 0x5599ff, 0xffdd55, 0xff55ff, 0x55ffff];
+            palette.forEach((c, i) => {
+                setTimeout(() => {
+                    if (!gameState.playing) return;
+                    burstParticles((Math.random() - 0.5) * 60, 8 + Math.random() * 6, (Math.random() - 0.5) * 60, 26, c);
+                    SoundFX.kill();
+                }, i * 160);
+            });
+            appendFeed('🎆 Pháo hoa!');
+        }
+        function trollDeathmatch() {
+            if (!gameState.playing) return;
+            gameState.deathmatch = !gameState.deathmatch;
+            appendFeed(gameState.deathmatch ? '⚔️ Deathmatch ON' : '⚔️ Deathmatch OFF');
+        }
+        function trollSlowMo() {
+            if (!gameState.playing) return;
+            gameState.slowMo = 5;
+            appendFeed('🐌 Slow Motion 5s');
+        }
+        function trollFreeze() {
+            if (!gameState.playing) return;
+            gameState.timeFreeze = 3;
+            appendFeed('⏸️ Time Freeze 3s');
+        }
+        function trollChicken() {
+            if (!gameState.playing) return;
+            gameState.chickenMode = !gameState.chickenMode;
+            BOT_SLIDERS.size = gameState.chickenMode ? 0.4 : 1.0;
+            BOT_SLIDERS.speed = gameState.chickenMode ? 2.0 : 1.0;
+            appendFeed(gameState.chickenMode ? '🐔 Bot biến gà!' : '🐔 Bot về người');
+        }
+        function trollTeleport() {
+            if (!gameState.playing) return;
+            gameState.teleportMode = !gameState.teleportMode;
+            appendFeed(gameState.teleportMode ? '🌀 Teleport ON' : '🌀 Teleport OFF');
+        }
+        function trollLaser() {
+            if (!gameState.playing) return;
+            gameState.laserMode = !gameState.laserMode;
+            appendFeed(gameState.laserMode ? '🔴 Laser ON' : '🔴 Laser OFF');
+        }
+        function trollTitan() {
+            if (!gameState.playing || bots.length === 0) return;
+            const idx = Math.floor(Math.random() * bots.length);
+            const b = bots[idx];
+            b.isTitan = true;
+            b.scale = 5;
+            b.hp = b.maxHp * 10;
+            b.maxHp = b.hp;
+            gameState.titanBotId = b.id;
+            appendFeed(`🦖 TITAN ${b.name} xuất hiện! Máu x10, đi chậm`);
+        }
+        function trollMagnet() {
+            if (!gameState.playing) return;
+            gameState.magnetActive = 4;
+            appendFeed('🧲 Black Hole 4s — hút bot về trước mặt!');
+        }
+        function trollZombie() {
+            if (!gameState.playing) return;
+            gameState.zombieMode = !gameState.zombieMode;
+            BOT_MODS.zombie = gameState.zombieMode;
+            appendFeed(gameState.zombieMode ? '🧟 Zombie Horde ON — đi chậm, không bắn' : '🧟 Zombie OFF');
+        }
+
+        // ============ SIMULATION ============
+        function stepSimulation(dt) {
+            const timeScale = gameState.slowMo > 0 ? 0.3 : (gameState.timeFreeze > 0 ? 0 : 1);
+            const adt = dt * timeScale;
+
+            if (gameState.slowMo > 0) gameState.slowMo = Math.max(0, gameState.slowMo - dt);
+            if (gameState.timeFreeze > 0) gameState.timeFreeze = Math.max(0, gameState.timeFreeze - dt);
+            if (gameState.magnetActive > 0) gameState.magnetActive = Math.max(0, gameState.magnetActive - dt);
+            if (gameState.fireCd > 0) gameState.fireCd = Math.max(0, gameState.fireCd - dt);
+            if (gameState.gunKick > 0) gameState.gunKick = Math.max(0, gameState.gunKick - dt * 0.5);
+            if (gameState.quake > 0) gameState.quake = Math.max(0, gameState.quake - dt);
+
+            if (MOD_FLAGS.autoReload && gameState.reloading) {
+                gameState.reloading = false;
+                ammo[gameState.weapon] = WEAPONS[gameState.weapon].mag;
+                syncWeaponHUD();
+            } else if (gameState.reloading) {
+                gameState.reloadLeft -= dt;
+                if (gameState.reloadLeft <= 0) {
+                    gameState.reloading = false;
+                    ammo[gameState.weapon] = WEAPONS[gameState.weapon].mag;
+                    syncWeaponHUD();
+                }
+            }
+
+            // AUTO KILL
+            if (MOD_FLAGS.autoKill && bots.length > 0) {
+                let nearest = null, bd = Infinity;
+                for (let i = 0; i < bots.length; i++) {
+                    const d = Math.hypot(bots[i].x - player.x, bots[i].z - player.z);
+                    if (d < bd) { bd = d; nearest = bots[i]; }
+                }
+                if (nearest) {
+                    eliminateBot(nearest, true);
+                    burstParticles(nearest.x, nearest.y + 1.2, nearest.z, 8, 0xa855f7);
+                }
+            }
+
+            if (MOD_FLAGS.aimbot && bots.length > 0) {
+                let nearest = null, bestD = 65;
+                for (let i = 0; i < bots.length; i++) {
+                    const d = Math.hypot(bots[i].x - player.x, bots[i].z - player.z);
+                    if (d < bestD) { bestD = d; nearest = bots[i]; }
+                }
+                if (nearest) {
+                    const dx = nearest.x - player.x, dz = nearest.z - player.z;
+                    player.yaw = Math.atan2(-dx, -dz);
+                    player.pitch = Math.max(-1.1, Math.min(1.1, Math.atan2(1.45 + nearest.y - player.y, Math.max(0.5, bestD))));
+                }
+            }
+
+            let autoFireActive = false;
+            if ((MOD_FLAGS.triggerbot || MOD_FLAGS.autoShoot) && bots.length > 0) {
+                for (let i = 0; i < bots.length; i++) {
+                    const b = bots[i];
+                    const d = Math.hypot(b.x - player.x, b.z - player.z);
+                    if (d < 55) {
+                        const ty = Math.atan2(-(b.x - player.x), -(b.z - player.z));
+                        let diff = ty - player.yaw;
+                        while (diff > Math.PI) diff -= Math.PI * 2;
+                        while (diff < -Math.PI) diff += Math.PI * 2;
+                        const thresh = MOD_FLAGS.autoShoot ? 0.25 : 0.09;
+                        if (Math.abs(diff) < thresh) { autoFireActive = true; fireShot(b); break; }
+                    }
+                }
+            }
+
+            let fwd = 0, side = 0;
+            if (heldKeys['KeyW'] || heldKeys['ArrowUp']) fwd += 1;
+            if (heldKeys['KeyS'] || heldKeys['ArrowDown']) fwd -= 1;
+            if (heldKeys['KeyD'] || heldKeys['ArrowRight']) side += 1;
+            if (heldKeys['KeyA'] || heldKeys['ArrowLeft']) side -= 1;
+            if (joyState.active) { fwd -= joyState.y; side += joyState.x; }
+            const rawMag = Math.hypot(fwd, side);
+            player.moveMag = Math.min(1, rawMag);
+            const sprintBoost = (heldKeys['ShiftLeft'] || heldKeys['ShiftRight'] || (joyState.active && rawMag > 0.85)) ? 1.45 : 1.0;
+            if (rawMag > 1) { fwd /= rawMag; side /= rawMag; }
+            const spd = 7.6 * MOD_SLIDERS.speedHack * sprintBoost;
+            const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
+            player.vx = (-sinY * fwd + cosY * side) * spd;
+            player.vz = (-cosY * fwd - sinY * side) * spd;
+
+            if (MOD_FLAGS.flyNoclip) {
+                let vyMove = 0;
+                if (heldKeys['Space']) vyMove += 1;
+                if (heldKeys['ShiftLeft'] || heldKeys['ShiftRight']) vyMove -= 1;
+                const lim = ARENA_SIZE - 1.5;
+                player.x = Math.max(-lim, Math.min(lim, player.x + player.vx * dt));
+                player.z = Math.max(-lim, Math.min(lim, player.z + player.vz * dt));
+                player.y = Math.max(1.0, Math.min(15, player.y + vyMove * spd * dt));
+                player.vy = 0; player.launched = false;
+            } else {
+                const rad = 0.65;
+                const nx = player.x + player.vx * dt;
+                if (!hitSolid2D(nx, player.z, rad)) player.x = nx;
+                const nz = player.z + player.vz * dt;
+                if (!hitSolid2D(player.x, nz, rad)) player.z = nz;
+                const grav = MOD_FLAGS.zeroGravity ? 5.5 : 23.0;
+                player.vy -= grav * dt;
+                player.y += player.vy * dt;
+                if (player.y <= 1.75) {
+                    if (player.launched) {
+                        player.launched = false;
+                        gameState.quake = Math.max(gameState.quake, 0.4);
+                        if (!MOD_FLAGS.noFallDamage) hurtPlayer(9999);
+                    } else if (!MOD_FLAGS.noFallDamage && !MOD_FLAGS.zeroGravity && player.vy < -18) {
+                        hurtPlayer(Math.min(35, Math.floor((-player.vy - 18) * 1.4)));
+                    }
+                    player.y = 1.75; player.vy = 0; player.grounded = true; player.jumping = false;
+                }
+            }
+
+            if (gameState.firing || autoFireActive) fireShot();
+
+            const spreadPx = MOD_FLAGS.noRecoilSpread ? 0 : Math.min(18, rawMag * 6 + (gameState.firing ? 4 : 0));
+            document.getElementById('ch-n').style.transform = `translateY(${-12 - spreadPx}px)`;
+            document.getElementById('ch-s').style.transform = `translateY(${12 + spreadPx}px)`;
+            document.getElementById('ch-w').style.transform = `translateX(${-12 - spreadPx}px)`;
+            document.getElementById('ch-e').style.transform = `translateX(${12 + spreadPx}px)`;
+
+            reconcileBotCount();
+            const nowT = performance.now() * 0.001;
+
+            for (let i = bots.length - 1; i >= 0; i--) {
+                const b = bots[i];
+                if (b.flashTime > 0) b.flashTime = Math.max(0, b.flashTime - dt);
+                b.scale = b.isTitan ? 5 : (BOT_MODS.tiny ? 0.2 : BOT_SLIDERS.size);
+
+                // RAGDOLL: bot đã chết nhưng vẫn bay
+                if (b._dead) {
+                    b.vy -= 23 * adt;
+                    b.y += b.vy * adt;
+                    if (b.y <= 0 && b.vy < 0) {
+                        burstParticles(b.x, 0.5, b.z, 12, 0xff6633);
+                        SoundFX.boom();
+                        removeOneBot(b, false);
+                        gameState.kills++; gameState.waveElims++;
+                        if (gameState.waveElims >= Math.max(4, MOD_SLIDERS.botCount)) {
+                            gameState.wave++; gameState.waveElims = 0;
+                            appendFeed(`Wave ${gameState.wave}!`);
+                        }
+                        reconcileBotCount();
+                        syncStatsHUD();
+                        continue;
+                    }
+                    if (b.visual) {
+                        b.visual.grp.position.set(b.x, b.y, b.z);
+                        b.visual.grp.rotation.x += adt * 8;
+                        b.visual.grp.rotation.z += adt * 6;
+                    }
+                    continue;
+                }
+
+                // LOW GRAVITY
+                const botGrav = BOT_MODS.lowGravity ? 2.3 : 23;
+
+                if (b.y > 0 || b.vy !== 0) {
+                    b.vy -= botGrav * adt;
+                    b.y += b.vy * adt;
+                    if (b.y <= 0) {
+                        b.y = 0;
+                        const wasLaunched = b.launched;
+                        b.launched = false; b.vy = 0;
+                        if (wasLaunched) {
+                            burstParticles(b.x, 0.3, b.z, 8, 0xffaa33);
+                            damageBot(b, 9999, false);
+                            if (bots.indexOf(b) === -1) continue;
+                        }
+                    }
+                }
+                const grounded = b.y <= 0.001;
+
+                if (gameState.quake > 0.5 && grounded && Math.random() < adt * 3) b.vy = 3 + Math.random() * 4;
+                if (BOT_MODS.disco && grounded && !MOD_FLAGS.freezeBots && Math.random() < adt * 2) b.vy = 6 + Math.random() * 4;
+
+                // TELEPORT
+                if (gameState.teleportMode && grounded) {
+                    b.teleportTimer -= adt;
+                    if (b.teleportTimer <= 0) {
+                        b.teleportTimer = 2 + Math.random() * 2;
+                        burstParticles(b.x, b.y + 1, b.z, 6, 0xd946ef);
+                        b.x = (Math.random() - 0.5) * (ARENA_SIZE * 1.5);
+                        b.z = (Math.random() - 0.5) * (ARENA_SIZE * 1.5);
+                        burstParticles(b.x, b.y + 1, b.z, 6, 0xd946ef);
+                    }
+                }
+
+                // MAGNET
+                if (gameState.magnetActive > 0 && grounded) {
+                    const mdx = player.x - b.x, mdz = player.z - b.z;
+                    const mdist = Math.hypot(mdx, mdz);
+                    if (mdist > 2) {
+                        const pull = 15 * adt;
+                        b.x += (mdx / mdist) * pull;
+                        b.z += (mdz / mdist) * pull;
+                    }
+                }
+
+                const dx = player.x - b.x, dz = player.z - b.z;
+                const dist = Math.hypot(dx, dz);
+                b.isMoving = false;
+
+                // FEAR: bot bỏ chạy khi player nhìn
+                let isFeared = false;
+                if (BOT_MODS.fear && dist < 30) {
+                    const angToBot = Math.atan2(-dx, -dz);
+                    let angDiff = angToBot - player.yaw;
+                    while (angDiff > Math.PI) angDiff -= Math.PI * 2;
+                    while (angDiff < -Math.PI) angDiff += Math.PI * 2;
+                    if (Math.abs(angDiff) < 0.4 && Math.abs(player.pitch) < 0.5) {
+                        isFeared = true;
+                    }
+                }
+
+                // FOLLOW LEADER: bot[0] đi random, bot[i] theo bot[i-1]
+                let followTarget = null;
+                if (BOT_MODS.followLeader) {
+                    if (b === bots[0]) {
+                        // Leader đi random
+                        const pdx = b.patrolX - b.x, pdz = b.patrolZ - b.z;
+                        const pdist = Math.hypot(pdx, pdz);
+                        if (pdist < 3) {
+                            b.patrolX = (Math.random() - 0.5) * ARENA_SIZE * 1.5;
+                            b.patrolZ = (Math.random() - 0.5) * ARENA_SIZE * 1.5;
+                        }
+                    } else {
+                        followTarget = bots[bots.indexOf(b) - 1];
+                    }
+                }
+
+                if (!MOD_FLAGS.freezeBots && !BOT_MODS.freezeTag && grounded) {
+                    const seesPlayer = !MOD_FLAGS.invisibleToAi && dist < 42 && !lineBlocked2D(b.x, b.z, player.x, player.z);
+                    const slowFactor = b.slowLeft > 0 ? 0.45 : 1.0;
+                    const titanSlow = b.isTitan ? 0.3 : 1.0;
+                    const zombieSlow = BOT_MODS.zombie ? 0.4 : 1.0;
+                    const bSpd = 4.5 * slowFactor * BOT_SLIDERS.speed * titanSlow * zombieSlow;
+                    let mvX = 0, mvZ = 0;
+
+                    if (isFeared) {
+                        // Chạy ngược lại player
+                        const nx = -dx / Math.max(0.01, dist), nz = -dz / Math.max(0.01, dist);
+                        mvX = nx * bSpd * 1.5;
+                        mvZ = nz * bSpd * 1.5;
+                        b.isMoving = true;
+                    } else if (followTarget) {
+                        // Theo bot trước
+                        const tdx = followTarget.x - b.x, tdz = followTarget.z - b.z;
+                        const tdist = Math.hypot(tdx, tdz);
+                        if (tdist > 2) {
+                            mvX = (tdx / tdist) * bSpd;
+                            mvZ = (tdz / tdist) * bSpd;
+                            b.isMoving = true;
+                        }
+                    } else if (seesPlayer || gameState.deathmatch || BOT_MODS.confused) {
+                        let targetX = player.x, targetZ = player.z;
+                        if (gameState.deathmatch || BOT_MODS.confused) {
+                            let nearest = null, nd = Infinity;
+                            for (let j = 0; j < bots.length; j++) {
+                                if (bots[j] === b) continue;
+                                const d = Math.hypot(bots[j].x - b.x, bots[j].z - b.z);
+                                if (d < nd) { nd = d; nearest = bots[j]; }
+                            }
+                            if (nearest) { targetX = nearest.x; targetZ = nearest.z; }
+                        }
+                        const tdx = targetX - b.x, tdz = targetZ - b.z;
+                        const tdist = Math.hypot(tdx, tdz);
+                        const nx = tdx / Math.max(0.01, tdist), nz = tdz / Math.max(0.01, tdist);
+                        const px = -nz * b.dir, pz = nx * b.dir;
+                        const approach = tdist > 13 ? 0.5 : (tdist < 6 ? -0.35 : 0);
+                        mvX = (px * 0.75 + nx * approach) * bSpd;
+                        mvZ = (pz * 0.75 + nz * approach) * bSpd;
+                        b.turnTimer -= adt * slowFactor;
+                        if (b.turnTimer <= 0) { b.dir *= -1; b.turnTimer = 0.85; }
+
+                        // BẮN
+                        if (!BOT_MODS.pacifist && !BOT_MODS.zombie) {
+                            b.shotTimer -= adt * slowFactor;
+                            if (b.shotTimer <= 0) {
+                                b.shotTimer = BOT_SLIDERS.reactionTime + Math.random() * 0.2;
+                                let tracerCol = gameState.laserMode ? 0xff0000 : (BOT_MODS.bananaGun ? 0xffdd00 : 0xf43f5e);
+                                
+                                // STORMTROOPER: lệch ±45°
+                                let aimX = targetX, aimZ = targetZ;
+                                if (BOT_MODS.stormtrooper) {
+                                    const errAngle = (Math.random() - 0.5) * Math.PI * 0.5;
+                                    const cosE = Math.cos(errAngle), sinE = Math.sin(errAngle);
+                                    const rdx = targetX - b.x, rdz = targetZ - b.z;
+                                    aimX = b.x + rdx * cosE - rdz * sinE;
+                                    aimZ = b.z + rdx * sinE + rdz * cosE;
+                                }
+                                
+                                addTracer({ x: b.x, y: b.y + 1.25, z: b.z }, { x: aimX, y: player.y - 0.15, z: aimZ }, tracerCol);
+                                
+                                if (BOT_MODS.bananaGun) {
+                                    SoundFX.beep();
+                                    // 0 dame
+                                } else {
+                                    const hitChance = 0.28 + BOT_SLIDERS.level * 0.05;
+                                    if (Math.random() < hitChance) {
+                                        const baseDmg = BOT_MODS.oneShot ? 999 : 7 + Math.min(8, gameState.wave);
+                                        const levelDmg = baseDmg * (1 + (BOT_SLIDERS.level - 1) * 0.3);
+                                        const hsChance = 0.1 + BOT_SLIDERS.level * 0.04;
+                                        const isHs = Math.random() < hsChance;
+                                        hurtPlayer(isHs ? levelDmg * 1.5 : levelDmg);
+                                        if (gameState.gameOver) {
+                                            gameState.aiKills++;
+                                            if (gameState.aiKills >= BOT_SLIDERS.killStreak) {
+                                                BOT_SLIDERS.level = Math.min(10, BOT_SLIDERS.level + 1);
+                                                gameState.aiKills = 0;
+                                                document.getElementById('range-ai-level').value = BOT_SLIDERS.level;
+                                                document.getElementById('val-ai-level').textContent = BOT_SLIDERS.level;
+                                                appendFeed(`🔥 AI Level ${BOT_SLIDERS.level}!`);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        b.isMoving = true;
+                    } else {
+                        const pdx = b.patrolX - b.x, pdz = b.patrolZ - b.z;
+                        const pdist = Math.hypot(pdx, pdz);
+                        if (pdist < 2.0) {
+                            b.patrolX = ((b.id * 19 + Math.floor(Math.random() * 36)) % 52) - 26;
+                            b.patrolZ = ((b.id * 31 + Math.floor(Math.random() * 36)) % 52) - 26;
+                        } else {
+                            mvX = (pdx / pdist) * bSpd * 0.75;
+                            mvZ = (pdz / pdist) * bSpd * 0.75;
+                            b.isMoving = true;
+                        }
+                    }
+
+                    // SLIPPERY: cộng vận tốc thay vì set trực tiếp
+                    if (BOT_MODS.slippery) {
+                        b.velX = b.velX * 0.98 + mvX * adt * 2;
+                        b.velZ = b.velZ * 0.98 + mvZ * adt * 2;
+                        mvX = b.velX;
+                        mvZ = b.velZ;
+                    }
+
+                    const tx = b.x + mvX * adt, tz = b.z + mvZ * adt;
+                    if (!botBlocked(tx, b.z, 0.55)) b.x = tx; else b.dir *= -1;
+                    if (!botBlocked(b.x, tz, 0.55)) b.z = tz; else b.dir *= -1;
+                }
+
+                // COPYCAT: bot nhảy theo player
+                if (BOT_MODS.copycat && grounded) {
+                    if (player.jumping && b.jumpTimer <= 0) {
+                        b.vy = 8;
+                        b.jumpTimer = 0.3;
+                    }
+                }
+                if (b.jumpTimer > 0) b.jumpTimer -= adt;
+
+                // PACIFIST: nhảy nhót
+                if (BOT_MODS.pacifist && grounded && Math.random() < adt * 1.5) {
+                    b.vy = 4 + Math.random() * 3;
+                }
+
+                if (b.isMoving) b.walkCycle += adt * 10;
+                else b.walkCycle += adt * 2;
+
+                if (b.visual) {
+                    b.visual.grp.position.set(b.x, b.y, b.z);
+                    b.visual.grp.scale.set(b.scale, b.scale, BOT_MODS.paper ? b.scale * 0.05 : b.scale);
+
+                    // INVISIBLE: ẩn thân
+                    if (BOT_MODS.invisible) {
+                        b.visual.torso.visible = false;
+                        b.visual.leftArm.visible = false;
+                        b.visual.rightArm.visible = false;
+                        b.visual.leftLeg.visible = false;
+                        b.visual.rightLeg.visible = false;
+                    } else {
+                        b.visual.torso.visible = true;
+                        b.visual.leftArm.visible = true;
+                        b.visual.rightArm.visible = true;
+                        b.visual.leftLeg.visible = true;
+                        b.visual.rightLeg.visible = true;
+                    }
+
+                    // BIG HEAD
+                    if (BOT_MODS.bigHead) {
+                        b.visual.head.scale.set(4, 4, 4);
+                    } else {
+                        b.visual.head.scale.set(1, 1, 1);
+                    }
+
+                    if (!grounded) {
+                        b.visual.grp.rotation.z += adt * 6;
+                        b.visual.grp.rotation.x = Math.sin(nowT * 8 + b.id) * 0.5;
+                    } else {
+                        b.visual.grp.rotation.z = 0;
+                        b.visual.grp.rotation.x = 0;
+                        
+                        // SPINBOT
+                        if (BOT_MODS.spinbot) {
+                            b.visual.grp.rotation.y += adt * 20;
+                        } else if (BOT_MODS.spin) {
+                            b.visual.grp.rotation.y += adt * 12;
+                        } else if (BOT_MODS.moonwalk) {
+                            // Quay lưng lại player
+                            const targetRot = Math.atan2(-dx, -dz) + Math.PI;
+                            let rotDiff = targetRot - b.visual.grp.rotation.y;
+                            while (rotDiff > Math.PI) rotDiff -= Math.PI * 2;
+                            while (rotDiff < -Math.PI) rotDiff += Math.PI * 2;
+                            b.visual.grp.rotation.y += rotDiff * 5 * adt;
+                        } else {
+                            const targetRot = Math.atan2(dx, dz);
+                            let rotDiff = targetRot - b.visual.grp.rotation.y;
+                            while (rotDiff > Math.PI) rotDiff -= Math.PI * 2;
+                            while (rotDiff < -Math.PI) rotDiff += Math.PI * 2;
+                            b.visual.grp.rotation.y += rotDiff * 5 * adt;
+                        }
+                    }
+
+                    // FREEZE TAG: đầu vẫn xoay theo player
+                    if (BOT_MODS.freezeTag) {
+                        const headTargetRot = Math.atan2(dx, dz) - b.visual.grp.rotation.y;
+                        b.visual.head.rotation.y = headTargetRot;
+                    } else {
+                        b.visual.head.rotation.y = 0;
+                    }
+
+                    if (b.isMoving && grounded) {
+                        b.visual.leftLeg.rotation.x = Math.sin(b.walkCycle) * 0.6;
+                        b.visual.rightLeg.rotation.x = Math.sin(b.walkCycle + Math.PI) * 0.6;
+                        b.visual.leftArm.rotation.x = Math.sin(b.walkCycle + Math.PI) * 0.5;
+                        b.visual.rightArm.rotation.x = Math.sin(b.walkCycle) * 0.5;
+                    } else if (!grounded) {
+                        b.visual.leftArm.rotation.x = -2.4;
+                        b.visual.rightArm.rotation.x = -2.4;
+                        b.visual.leftLeg.rotation.x = Math.sin(nowT * 10) * 0.8;
+                        b.visual.rightLeg.rotation.x = Math.sin(nowT * 10 + 2) * 0.8;
+                    } else {
+                        b.visual.leftArm.rotation.x = Math.sin(b.walkCycle) * 0.05;
+                        b.visual.rightArm.rotation.x = Math.sin(b.walkCycle) * 0.05;
+                        b.visual.leftLeg.rotation.x = 0;
+                        b.visual.rightLeg.rotation.x = 0;
+                    }
+
+                    // ZOMBIE: tay vươn về phía player
+                    if (BOT_MODS.zombie) {
+                        b.visual.leftArm.rotation.x = -1.2 + Math.sin(nowT * 3) * 0.2;
+                        b.visual.rightArm.rotation.x = -1.2 + Math.sin(nowT * 3 + 1) * 0.2;
+                    }
+
+                    if (BOT_MODS.rainbow) b.visual.bodyMat.color.setHSL((nowT * 0.25 + b.id * 0.13) % 1, 0.85, 0.55);
+                    else b.visual.bodyMat.color.setHex(0x1e293b);
+
+                    if (b.flashTime > 0) {
+                        b.visual.bodyMat.emissive.setHex(0xffffff);
+                        b.visual.bodyMat.emissiveIntensity = b.flashTime * 8;
+                    } else {
+                        b.visual.bodyMat.emissive.setHex(0x000000);
+                        b.visual.bodyMat.emissiveIntensity = 0;
+                    }
+                }
+            }
+
+            for (let i = particlePool.length - 1; i >= 0; i--) {
+                const p = particlePool[i];
+                p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+                p.vy -= 9.8 * dt;
+                if (p.y < 0.05) { p.y = 0.05; p.vy *= -0.4; }
+                p.life -= dt;
+                if (p.life <= 0) particlePool.splice(i, 1);
+            }
+        }
+
+        function renderRadar() {
+            if (!radarCtx || !radarCanvas) return;
+            const rw = radarCanvas.width, rh = radarCanvas.height;
+            radarCtx.clearRect(0, 0, rw, rh);
+            radarCtx.fillStyle = 'rgba(10, 15, 30, 0.8)';
+            radarCtx.fillRect(0, 0, rw, rh);
+            const scale = (rw * 0.44) / ARENA_SIZE, cx = rw * 0.5, cy = rh * 0.5;
+            radarCtx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+            for (let i = 0; i < COVERS.length; i++) {
+                const c = COVERS[i];
+                radarCtx.fillRect(cx + (c.x - c.w * 0.5) * scale, cy + (c.z - c.d * 0.5) * scale, Math.max(2, c.w * scale), Math.max(2, c.d * scale));
+            }
+            for (let i = 0; i < bots.length; i++) {
+                const b = bots[i];
+                radarCtx.fillStyle = b.isTitan ? '#fbbf24' : (b.y > 0.5 ? '#fbbf24' : '#f43f5e');
+                const r = b.isTitan ? 4 : 2.5;
+                radarCtx.beginPath(); radarCtx.arc(cx + b.x * scale, cy + b.z * scale, r, 0, Math.PI * 2); radarCtx.fill();
+            }
+            const px = cx + player.x * scale, py = cy + player.z * scale;
+            radarCtx.fillStyle = '#38bdf8';
+            radarCtx.beginPath(); radarCtx.arc(px, py, 3.2, 0, Math.PI * 2); radarCtx.fill();
+            radarCtx.strokeStyle = '#38bdf8'; radarCtx.lineWidth = 1.5;
+            radarCtx.beginPath(); radarCtx.moveTo(px, py);
+            radarCtx.lineTo(px - Math.sin(player.yaw) * 8, py - Math.cos(player.yaw) * 8); radarCtx.stroke();
+        }
+
+        function render2D(dt) {
+            const g = ensure2D();
+            if (!g) return;
+            const t = THEMES[currentTheme];
+            const w = canvas.width, h = canvas.height;
+            const shake = gameState.quake > 0 ? gameState.quake * 6 : 0;
+            const horizon = h * 0.5 + Math.sin(player.pitch) * (h * 0.35) + (Math.random() - 0.5) * shake;
+
+            const skyGrad = g.createLinearGradient(0, 0, 0, Math.max(1, horizon));
+            skyGrad.addColorStop(0, t.sky2a);
+            skyGrad.addColorStop(1, t.sky2b);
+            g.fillStyle = skyGrad; g.fillRect(0, 0, w, Math.max(0, horizon));
+            const floorGrad = g.createLinearGradient(0, Math.max(0, horizon), 0, h);
+            floorGrad.addColorStop(0, t.fl2a); floorGrad.addColorStop(1, t.fl2b);
+            g.fillStyle = floorGrad; g.fillRect(0, Math.max(0, horizon), w, h);
+
+            g.strokeStyle = 'rgba(56, 189, 248, 0.08)'; g.lineWidth = 1;
+            for (let i = 1; i <= 8; i++) {
+                const y = horizon + (h - horizon) * (i / 8) * (i / 8);
+                if (y > horizon && y < h) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+            }
+
+            const objs = [];
+            COVERS.forEach(c => objs.push({ kind: 'cover', ref: c }));
+            bots.forEach(b => objs.push({ kind: 'bot', ref: b }));
+            objs.sort((a, b) => Math.hypot(b.ref.x - player.x, b.ref.z - player.z) - Math.hypot(a.ref.x - player.x, a.ref.z - player.z));
+
+            const nowT = performance.now() * 0.001;
+            objs.forEach(o => {
+                const r = o.ref;
+                if (o.kind === 'cover') {
+                    const p = project2D(r.x, 0, r.z);
+                    if (!p || p.dist > 75) return;
+                    const bw = (p.focal * r.w) / p.dist, bh = (p.focal * r.h) / p.dist;
+                    g.fillStyle = r.kind === 'wood' ? '#78573a' : '#334155';
+                    g.fillRect(p.x - bw * 0.5, p.y - bh, bw, bh);
+                    g.fillStyle = 'rgba(186, 230, 253, 0.18)';
+                    g.fillRect(p.x - bw * 0.5, p.y - bh, bw, Math.max(2, bh * 0.06));
+                    g.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+                    g.strokeRect(p.x - bw * 0.5, p.y - bh, bw, bh);
+                } else {
+                    const p = project2D(r.x, r.y, r.z);
+                    if (!p || p.dist > 75) return;
+                    const scale = r.isTitan ? 5 : (BOT_MODS.tiny ? 0.2 : BOT_SLIDERS.size);
+                    const bh = (p.focal * 2.15 * scale) / p.dist, bw = (p.focal * 0.95 * scale) / p.dist;
+                    const top = p.y - bh;
+                    const flash = r.flashTime > 0;
+                    const hue = Math.floor(((nowT * 0.25 + r.id * 0.13) % 1) * 360);
+                    const bodyCol = flash ? '#ffffff' : (BOT_MODS.rainbow ? `hsl(${hue},85%,55%)` : '#3b4a63');
+                    const legSwing = r.isMoving ? Math.sin(r.walkCycle) * bh * 0.05 : 0;
+                    g.fillStyle = flash ? '#ffffff' : '#2a3750';
+                    g.fillRect(p.x - bw * 0.32, top + bh * 0.68 + legSwing, bw * 0.26, bh * 0.32 - legSwing);
+                    g.fillRect(p.x + bw * 0.06, top + bh * 0.68 - legSwing, bw * 0.26, bh * 0.32 + legSwing);
+                    g.fillStyle = bodyCol;
+                    g.fillRect(p.x - bw * 0.4, top + bh * 0.24, bw * 0.8, bh * 0.46);
+                    g.fillStyle = flash ? '#ffffff' : '#f43f5e';
+                    g.fillRect(p.x - bw * 0.22, top + bh * 0.32, bw * 0.44, bh * 0.16);
+                    g.fillStyle = flash ? '#ffffff' : '#1e293b';
+                    const headH = BOT_MODS.bigHead ? bh * 0.4 : bh * 0.2;
+                    g.fillRect(p.x - bw * 0.24, top, bw * 0.48, headH);
+                    g.fillStyle = '#22d3ee';
+                    g.fillRect(p.x - bw * 0.18, top + headH * 0.35, bw * 0.36, Math.max(1.5, headH * 0.17));
+                }
+            });
+
+            for (let i = tracers2D.length - 1; i >= 0; i--) {
+                const tr = tracers2D[i];
+                tr.life -= dt;
+                if (tr.life <= 0) { tracers2D.splice(i, 1); continue; }
+                g.strokeStyle = '#' + tr.hex.toString(16).padStart(6, '0');
+                g.lineWidth = 2; g.globalAlpha = Math.min(1, tr.life * 12);
+                g.beginPath(); g.moveTo(w * 0.55, h * 0.85); g.lineTo(tr.tx, tr.ty); g.stroke();
+                g.globalAlpha = 1;
+            }
+            for (let i = 0; i < particlePool.length; i++) {
+                const pp = particlePool[i];
+                const p = project2D(pp.x, pp.y, pp.z);
+                if (!p) continue;
+                g.fillStyle = `rgb(${(pp.r * 255) | 0},${(pp.g * 255) | 0},${(pp.b * 255) | 0})`;
+                g.globalAlpha = Math.max(0, pp.life / pp.maxLife);
+                g.beginPath(); g.arc(p.x, p.y, Math.max(1.5, 40 / p.dist), 0, Math.PI * 2); g.fill();
+                g.globalAlpha = 1;
+            }
+            const kick = gameState.gunKick * 60;
+            g.fillStyle = '#1e293b';
+            g.fillRect(w * 0.6, h * 0.82 + kick, w * 0.14, h * 0.09);
+            g.fillStyle = '#94a3b8';
+            g.fillRect(w * 0.58, h * 0.83 + kick, w * 0.05, h * 0.025);
+        }
+
+        function renderFrame(dt) {
+            if (gameState.use3D && renderer && scene && camera) {
+                if (hemiLight && sunLight) {
+                    hemiLight.intensity = MOD_FLAGS.fullBrightNoFog ? 1.85 : 0.8;
+                    sunLight.intensity = MOD_FLAGS.fullBrightNoFog ? 1.5 : 1.2;
+                }
+                if (scene.fog) scene.fog.density = MOD_FLAGS.fullBrightNoFog ? 0.002 : 0.012;
+                const targetFov = gameState.aiming ? WEAPONS[gameState.weapon].zoomFov : MOD_SLIDERS.fov;
+                if (Math.abs(camera.fov - targetFov) > 0.1) {
+                    camera.fov += (targetFov - camera.fov) * Math.min(1, 14 * dt);
+                    camera.updateProjectionMatrix();
+                }
+                camera.position.set(player.x, player.y, player.z);
+                camera.rotation.y = player.yaw;
+                camera.rotation.x = player.pitch;
+                if (gameState.quake > 0) {
+                    const q = gameState.quake * 0.05;
+                    camera.position.x += (Math.random() - 0.5) * q;
+                    camera.position.y += (Math.random() - 0.5) * q;
+                    camera.rotation.z = (Math.random() - 0.5) * q * 0.5;
+                } else camera.rotation.z = 0;
+
+                if (gunGroup) {
+                    const breath = MOD_FLAGS.noRecoilSpread ? 0 : Math.sin(performance.now() * 0.0035) * 0.008;
+                    const kick = MOD_FLAGS.noRecoilSpread ? 0 : gameState.gunKick;
+                    const bob = (player.grounded && !MOD_FLAGS.noRecoilSpread) ? Math.sin(performance.now() * 0.012) * 0.012 * player.moveMag : 0;
+                    gunGroup.position.x = gameState.aiming ? 0.0 : 0.28;
+                    gunGroup.position.y = (gameState.aiming ? -0.17 : -0.24) + breath + kick * 0.35 + bob;
+                    gunGroup.position.z = -0.45 + kick;
+                    gunGroup.rotation.x = kick * 1.35;
+                    gunGroup.rotation.z = bob * 0.6;
+                }
+
+                for (let i = tracers3D.length - 1; i >= 0; i--) {
+                    tracers3D[i].life -= dt;
+                    if (tracers3D[i].life <= 0) {
+                        tracerBucket.remove(tracers3D[i].line);
+                        tracers3D[i].line.geometry.dispose();
+                        tracers3D[i].line.material.dispose();
+                        tracers3D.splice(i, 1);
+                    }
+                }
+                if (particlePoints && particlePosAttr && particleColAttr) {
+                    for (let i = 0; i < particlePool.length; i++) {
+                        const p = particlePool[i];
+                        particlePosAttr.array[i * 3] = p.x;
+                        particlePosAttr.array[i * 3 + 1] = p.y;
+                        particlePosAttr.array[i * 3 + 2] = p.z;
+                        particleColAttr.array[i * 3] = p.r;
+                        particleColAttr.array[i * 3 + 1] = p.g;
+                        particleColAttr.array[i * 3 + 2] = p.b;
+                    }
+                    particlePosAttr.needsUpdate = true;
+                    particleColAttr.needsUpdate = true;
+                    particleGeo.setDrawRange(0, particlePool.length);
+                }
+                renderer.render(scene, camera);
+            } else {
+                render2D(dt);
+            }
+            renderESP();
+            if (gameState.playing && !gameState.paused) renderRadar();
+        }
+
+        function renderESP() {
+            const layer = document.getElementById('esp-layer');
+            if (!gameState.playing || gameState.paused || (!MOD_FLAGS.espInfo && !MOD_FLAGS.tracerLines)) {
+                if (layer.innerHTML !== '') layer.innerHTML = '';
+                return;
+            }
+            const w = window.innerWidth, h = window.innerHeight;
+            const cx = w * 0.5, cy = h * 0.5;
+            let out = '';
+            for (let i = 0; i < bots.length; i++) {
+                const b = bots[i];
+                const dx = b.x - player.x, dz = b.z - player.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist < 0.5) continue;
+                let sx = cx, sy = cy, ok = false;
+                if (gameState.use3D && camera) {
+                    const p = new THREE.Vector3(b.x, b.y + 1.0 * b.scale, b.z).project(camera);
+                    if (p.z < 1) { sx = (p.x * 0.5 + 0.5) * w; sy = (-p.y * 0.5 + 0.5) * h; ok = true; }
+                } else {
+                    const p = project2D(b.x, b.y + 1.0 * b.scale, b.z);
+                    if (p) { sx = p.x; sy = p.y; ok = true; }
+                }
+                if (!ok || sx < -60 || sx > w + 60) continue;
+                if (MOD_FLAGS.tracerLines) {
+                    const ldx = sx - cx, ldy = sy - cy;
+                    const len = Math.hypot(ldx, ldy);
+                    const deg = (Math.atan2(ldy, ldx) * 180) / Math.PI;
+                    out += `<div class="esp-tracer" style="left:${cx.toFixed(0)}px;top:${cy.toFixed(0)}px;width:${len.toFixed(0)}px;transform:rotate(${deg.toFixed(1)}deg);"></div>`;
+                }
+                if (MOD_FLAGS.espInfo) {
+                    const scale = b.isTitan ? 5 : (BOT_MODS.tiny ? 0.2 : BOT_SLIDERS.size);
+                    const bh = Math.min(220, Math.max(35, (1100 * scale) / dist));
+                    const bw = bh * 0.5;
+                    const hpPct = Math.max(0, Math.min(100, (b.hp / b.maxHp) * 100));
+                    const tag = BOT_MODS.god ? '🛡️ ' : (b.isTitan ? '🦖 ' : '');
+                    out += `<div class="esp-tag" style="left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px;width:${bw.toFixed(0)}px;height:${bh.toFixed(0)}px;"><div class="esp-header">${tag}${b.name} • ${dist.toFixed(0)}m</div><div class="esp-hp-bar"><div class="esp-hp-fill" style="height:${hpPct.toFixed(0)}%;"></div></div></div>`;
+                }
+            }
+            layer.innerHTML = out;
+        }
+
+        function loop(now) {
+            requestAnimationFrame(loop);
+            const dt = Math.min(0.05, Math.max(0.001, (now - gameState.lastTick) / 1000));
+            gameState.lastTick = now;
+            try {
+                if (canAct()) stepSimulation(dt);
+                renderFrame(dt);
+            } catch (err) { console.error('[GameLoop]', err); }
+        }
+
+        function syncStatsHUD() {
+            document.getElementById('hud-hp').textContent = MOD_FLAGS.godMode ? '∞' : `${Math.round(gameState.hp)}`;
+            document.getElementById('hud-armor').textContent = `${Math.round(gameState.armor)}`;
+            document.getElementById('hud-wave').textContent = gameState.wave;
+            document.getElementById('hud-bots').textContent = bots.length;
+            document.getElementById('hud-kills').textContent = gameState.kills;
+            document.getElementById('pause-wave').textContent = gameState.wave;
+            document.getElementById('pause-kills').textContent = gameState.kills;
+        }
+        function syncWeaponHUD() {
+            const w = WEAPONS[gameState.weapon];
+            document.getElementById('hud-weapon').textContent = w.name;
+            document.getElementById('btn-hud-weapon-label').textContent = w.name;
+            document.getElementById('hud-ammo').textContent = gameState.reloading ? 'NẠP...' : `${MOD_FLAGS.infiniteAmmo ? '∞' : ammo[gameState.weapon]} / ${w.mag}`;
+        }
+        function toggleModDrawer(open) {
+            gameState.modOpen = !!open;
+            gameState.firing = false;
+            clearJoy();
+            const drawer = document.getElementById('mod-drawer'), backdrop = document.getElementById('mod-backdrop');
+            if (gameState.modOpen) {
+                drawer.classList.remove('closed'); drawer.classList.add('open');
+                backdrop.classList.remove('hidden');
+                try { if (document.exitPointerLock) document.exitPointerLock(); } catch (_) {}
+            } else {
+                drawer.classList.remove('open'); drawer.classList.add('closed');
+                backdrop.classList.add('hidden');
+            }
+        }
+        function showPauseModal(title, desc) {
+            document.getElementById('pause-title').textContent = title;
+            document.getElementById('pause-desc').textContent = desc;
+            const el = document.getElementById('pause-screen');
+            el.classList.remove('hidden'); el.classList.add('flex');
+        }
+        function hidePauseModal() {
+            const el = document.getElementById('pause-screen');
+            el.classList.add('hidden'); el.classList.remove('flex');
+        }
+
+        function startBattle() {
+            gameState.playing = true;
+            document.getElementById('start-screen').classList.add('hidden');
+            hidePauseModal();
+            toggleModDrawer(false);
+            gameState.paused = false; gameState.gameOver = false;
+            gameState.hp = MOD_SLIDERS.maxHp; gameState.armor = MOD_SLIDERS.maxArmor;
+            gameState.kills = 0; gameState.wave = 1; gameState.waveElims = 0;
+            gameState.quake = 0; gameState.nuking = false; gameState.nukeToken++;
+            gameState.slowMo = 0; gameState.timeFreeze = 0; gameState.aiKills = 0;
+            gameState.deathmatch = false; gameState.chickenMode = false; gameState.teleportMode = false; gameState.laserMode = false;
+            gameState.magnetActive = 0; gameState.titanBotId = -1; gameState.zombieMode = false;
+            ammo.ak47 = 30; ammo.awp = 10; ammo.mp5 = 40; ammo.railgun = 5;
+            player.x = 0; player.y = 1.75; player.z = 25;
+            player.vy = 0; player.yaw = 0; player.pitch = 0; player.launched = false; player.jumping = false;
+            document.getElementById('hud-layer').classList.remove('hidden');
+            document.getElementById('crosshair-wrap').classList.remove('hidden');
+            document.getElementById('crosshair-wrap').classList.add('flex');
+            resetFX();
+            clearBots();
+            reconcileBotCount();
+            syncStatsHUD(); syncWeaponHUD();
+            appendFeed(gameState.use3D ? '3D sẵn sàng!' : '2D mode!');
+        }
+
+        function applyComboPreset() {
+            MOD_FLAGS.noRecoilSpread = true; MOD_FLAGS.infiniteAmmo = true; MOD_FLAGS.autoReload = true;
+            MOD_FLAGS.godMode = true; MOD_FLAGS.espInfo = true; MOD_FLAGS.tracerLines = true;
+            MOD_FLAGS.silentAim = true; MOD_FLAGS.autoKill = true;
+            MOD_SLIDERS.rapidFire = 4; MOD_SLIDERS.speedHack = 1.75; MOD_SLIDERS.damageMult = 5;
+            document.querySelectorAll('.mod-flag').forEach(cb => { cb.checked = !!MOD_FLAGS[cb.dataset.flag]; });
+            document.getElementById('range-rapid-fire').value = '4';
+            document.getElementById('val-rapid-fire').textContent = '4x';
+            document.getElementById('range-speed-hack').value = '1.75';
+            document.getElementById('val-speed-hack').textContent = '1.75x';
+            document.getElementById('range-damage-mult').value = '5';
+            document.getElementById('val-damage-mult').textContent = '5x';
+            syncStatsHUD(); syncWeaponHUD();
+            appendFeed('🔥 Combo bá đạo!');
+        }
+
+        function turnOffAllMods() {
+            Object.keys(MOD_FLAGS).forEach(k => { MOD_FLAGS[k] = false; });
+            document.querySelectorAll('.mod-flag').forEach(cb => { cb.checked = false; });
+            Object.keys(BOT_MODS).forEach(k => { BOT_MODS[k] = false; });
+            document.querySelectorAll('.bot-flag').forEach(cb => { cb.checked = false; });
+            MOD_SLIDERS.rapidFire = 1; MOD_SLIDERS.speedHack = 1.0; MOD_SLIDERS.superJump = 1.0; MOD_SLIDERS.fov = 75; MOD_SLIDERS.botCount = 6;
+            MOD_SLIDERS.damageMult = 1; MOD_SLIDERS.maxHp = 100; MOD_SLIDERS.maxArmor = 100;
+            BOT_SLIDERS.speed = 1.0; BOT_SLIDERS.size = 1.0; BOT_SLIDERS.reactionTime = 0.5; BOT_SLIDERS.level = 1; BOT_SLIDERS.killStreak = 5;
+            document.getElementById('range-rapid-fire').value = '1'; document.getElementById('val-rapid-fire').textContent = '1x';
+            document.getElementById('range-speed-hack').value = '1'; document.getElementById('val-speed-hack').textContent = '1.0x';
+            document.getElementById('range-super-jump').value = '1'; document.getElementById('val-super-jump').textContent = '1.0x';
+            document.getElementById('range-fov').value = '75'; document.getElementById('val-fov').textContent = '75°';
+            document.getElementById('range-bot-count').value = '6'; document.getElementById('val-bot-count').textContent = '6';
+            document.getElementById('range-damage-mult').value = '1'; document.getElementById('val-damage-mult').textContent = '1x';
+            document.getElementById('range-max-hp').value = '100'; document.getElementById('val-max-hp').textContent = '100';
+            document.getElementById('range-max-armor').value = '100'; document.getElementById('val-max-armor').textContent = '100';
+            document.getElementById('range-bot-speed').value = '1'; document.getElementById('val-bot-speed').textContent = '1.0x';
+            document.getElementById('range-bot-size').value = '1'; document.getElementById('val-bot-size').textContent = '1.0x';
+            document.getElementById('range-ai-reaction').value = '0.5'; document.getElementById('val-ai-reaction').textContent = '0.5s';
+            document.getElementById('range-ai-level').value = '1'; document.getElementById('val-ai-level').textContent = '1';
+            document.getElementById('range-ai-killstreak').value = '5'; document.getElementById('val-ai-killstreak').textContent = '5';
+            reconcileBotCount(); syncStatsHUD(); syncWeaponHUD();
+        }
+
+        function bindUI() {
+            const drawer = document.getElementById('mod-drawer');
+            drawer.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+            drawer.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
+            drawer.addEventListener('mousedown', (e) => e.stopPropagation());
+
+            document.getElementById('btn-enter-game').addEventListener('click', startBattle);
+            document.getElementById('btn-hud-weapon').addEventListener('click', nextWeapon);
+            document.getElementById('btn-hud-mod').addEventListener('click', () => toggleModDrawer(true));
+            document.getElementById('btn-close-mod').addEventListener('click', () => toggleModDrawer(false));
+            document.getElementById('mod-backdrop').addEventListener('click', () => toggleModDrawer(false));
+            document.getElementById('btn-mod-combo').addEventListener('click', applyComboPreset);
+            document.getElementById('btn-mod-off-all').addEventListener('click', turnOffAllMods);
+            document.getElementById('btn-hud-pause').addEventListener('click', () => {
+                if (!gameState.playing || gameState.gameOver) return;
+                gameState.paused = true; gameState.firing = false;
+                showPauseModal('TẠM DỪNG', 'Nhấn Tiếp tục để quay lại trận đấu.');
+            });
+            document.getElementById('btn-continue-game').addEventListener('click', () => {
+                if (gameState.gameOver) startBattle();
+                else { gameState.paused = false; hidePauseModal(); }
+            });
+            document.getElementById('btn-open-mod-from-pause').addEventListener('click', () => {
+                if (gameState.gameOver) startBattle();
+                else { gameState.paused = false; hidePauseModal(); }
+                toggleModDrawer(true);
+            });
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tab = btn.dataset.modTab;
+                    document.getElementById('mod-search').value = '';
+                    document.querySelectorAll('.mod-entry').forEach(el => el.classList.remove('hidden'));
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.modTab === tab));
+                    document.querySelectorAll('[data-tab-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.tabPanel !== tab));
+                });
+            });
+
+            document.getElementById('mod-search').addEventListener('input', (e) => {
+                const q = e.target.value.trim().toLowerCase();
+                if (!q) {
+                    const active = document.querySelector('.tab-btn.active')?.dataset.modTab || 'combat';
+                    document.querySelectorAll('.mod-entry').forEach(el => el.classList.remove('hidden'));
+                    document.querySelectorAll('[data-tab-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.tabPanel !== active));
+                    return;
+                }
+                document.querySelectorAll('[data-tab-panel]').forEach(p => p.classList.remove('hidden'));
+                document.querySelectorAll('.mod-entry').forEach(el => {
+                    const hay = (el.dataset.search || el.textContent || '').toLowerCase();
+                    el.classList.toggle('hidden', !hay.includes(q));
+                });
+            });
+
+            document.querySelectorAll('.mod-flag').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    MOD_FLAGS[e.target.dataset.flag] = e.target.checked;
+                    syncStatsHUD(); syncWeaponHUD();
+                });
+            });
+            document.querySelectorAll('.bot-flag').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    BOT_MODS[e.target.dataset.botflag] = e.target.checked;
+                    appendFeed(e.target.checked ? `👑 ${e.target.dataset.botflag.toUpperCase()} ON` : `${e.target.dataset.botflag.toUpperCase()} OFF`);
+                });
+            });
+
+            const bindRange = (id, labelId, obj, key, suffix, onChange) => {
+                const inp = document.getElementById(id), lbl = document.getElementById(labelId);
+                inp.addEventListener('input', () => {
+                    const v = parseFloat(inp.value);
+                    obj[key] = v;
+                    lbl.textContent = suffix === 'x' ? `${v.toFixed(v % 1 === 0 ? 1 : 2)}x` : (suffix === 's' ? `${v.toFixed(2)}s` : `${v}`);
+                    if (onChange) onChange(v);
+                });
+            };
+            bindRange('range-rapid-fire', 'val-rapid-fire', MOD_SLIDERS, 'rapidFire', 'x');
+            bindRange('range-speed-hack', 'val-speed-hack', MOD_SLIDERS, 'speedHack', 'x');
+            bindRange('range-super-jump', 'val-super-jump', MOD_SLIDERS, 'superJump', 'x');
+            bindRange('range-fov', 'val-fov', MOD_SLIDERS, 'fov', '°');
+            bindRange('range-bot-count', 'val-bot-count', MOD_SLIDERS, 'botCount', '', () => { if (gameState.playing) reconcileBotCount(); });
+            bindRange('range-damage-mult', 'val-damage-mult', MOD_SLIDERS, 'damageMult', 'x');
+            bindRange('range-max-hp', 'val-max-hp', MOD_SLIDERS, 'maxHp', '', () => { if (gameState.playing) { gameState.hp = MOD_SLIDERS.maxHp; syncStatsHUD(); } });
+            bindRange('range-max-armor', 'val-max-armor', MOD_SLIDERS, 'maxArmor', '', () => { if (gameState.playing) { gameState.armor = MOD_SLIDERS.maxArmor; syncStatsHUD(); } });
+            bindRange('range-bot-speed', 'val-bot-speed', BOT_SLIDERS, 'speed', 'x');
+            bindRange('range-bot-size', 'val-bot-size', BOT_SLIDERS, 'size', 'x');
+            bindRange('range-ai-reaction', 'val-ai-reaction', BOT_SLIDERS, 'reactionTime', 's');
+            bindRange('range-ai-level', 'val-ai-level', BOT_SLIDERS, 'level', '');
+            bindRange('range-ai-killstreak', 'val-ai-killstreak', BOT_SLIDERS, 'killStreak', '');
+
+            document.getElementById('sky-theme').addEventListener('change', (e) => {
+                applySkyTheme(e.target.value);
+                appendFeed(`🌌 ${e.target.options[e.target.selectedIndex].text}`);
+            });
+
+            document.getElementById('btn-heal-full').addEventListener('click', () => {
+                gameState.hp = MOD_SLIDERS.maxHp; gameState.armor = MOD_SLIDERS.maxArmor;
+                syncStatsHUD(); appendFeed('Full HP!');
+            });
+            document.getElementById('btn-clear-bots').addEventListener('click', () => {
+                clearBots(); appendFeed('Xóa sạch Bot.');
+            });
+
+            document.getElementById('btn-troll-launch').addEventListener('click', trollLaunchAll);
+            document.getElementById('btn-troll-nuke').addEventListener('click', trollNuke);
+            document.getElementById('btn-troll-quake').addEventListener('click', trollQuake);
+            document.getElementById('btn-troll-fireworks').addEventListener('click', trollFireworks);
+            document.getElementById('btn-troll-deathmatch').addEventListener('click', trollDeathmatch);
+            document.getElementById('btn-troll-slowmo').addEventListener('click', trollSlowMo);
+            document.getElementById('btn-troll-freeze').addEventListener('click', trollFreeze);
+            document.getElementById('btn-troll-chicken').addEventListener('click', trollChicken);
+            document.getElementById('btn-troll-teleport').addEventListener('click', trollTeleport);
+            document.getElementById('btn-troll-laser').addEventListener('click', trollLaser);
+            document.getElementById('btn-troll-titan').addEventListener('click', trollTitan);
+            document.getElementById('btn-troll-magnet').addEventListener('click', trollMagnet);
+            document.getElementById('btn-troll-zombie').addEventListener('click', trollZombie);
+
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+                if (gameState.use3D && renderer && camera) {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                }
+            });
+        }
+
+        init3D();
+        applySkyTheme('neon');
+        attachCanvasInput(canvas);
+        bindUI();
+        syncStatsHUD();
+        syncWeaponHUD();
+        requestAnimationFrame(loop);
+    })();
+    </script>
+</body>
+</html>
